@@ -1,0 +1,125 @@
+/*
+  pantalla-completa.css
+  Botón de pantalla completa del encabezado de las apps y su aviso de error.
+  Mismo aspecto que el botón de modo oscuro (buttons.css). Arranca oculto
+  (atributo hidden) y la lógica lo muestra solo si el navegador la ofrece.
+*/
+
+.epe-pc-boton {
+  position: relative;
+  z-index: 7; /* por encima de la capa táctil de las apps con pantalla como pulsador (5) */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--btn-ghost-border);
+  color: var(--header-icon);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all 0.15s var(--ease);
+}
+
+.epe-pc-boton[hidden] {
+  display: none;
+}
+
+.epe-pc-boton:hover {
+  color: var(--btn-ghost-text-hover);
+  background: var(--btn-ghost-bg-hover);
+  border-color: var(--tile-border-hover);
+}
+
+.epe-pc-boton svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* Un solo ícono por vez: expandir al entrar, contraer una vez adentro. */
+.epe-pc-boton .epe-pc-salir {
+  display: none;
+}
+.epe-pc-boton.is-activo .epe-pc-entrar {
+  display: none;
+}
+.epe-pc-boton.is-activo .epe-pc-salir {
+  display: block;
+}
+
+/* Tablet y pantallas más grandes: el botón queda también por encima del modal
+   de configuración (100 a 110), así se pasa a pantalla completa antes de
+   empezar. Con fondo sólido para que se lea sobre el fondo atenuado. En
+   celulares el modal ocupa casi todo y el botón lo taparía: ahí queda debajo,
+   como el de modo oscuro. */
+@media (min-width: 700px) and (min-height: 560px) {
+  .epe-pc-boton {
+    z-index: 150;
+    background: var(--shell-bg);
+  }
+}
+
+/* Táctil: objetivo de al menos 44 px (regla de acceso táctil de la plataforma). */
+@media (pointer: coarse) {
+  .epe-pc-boton {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Pantalla angosta o celular apaisado: solo el ícono. El texto queda para los
+   lectores de pantalla. */
+@media (max-width: 640px), (max-height: 480px) and (pointer: coarse) {
+  .epe-pc-boton {
+    width: 36px;
+    padding: 0;
+  }
+  .epe-pc-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 480px) {
+  .epe-pc-boton {
+    width: 44px;
+  }
+}
+
+/* Aviso cuando el navegador rechaza el pedido. */
+.epe-pc-aviso {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 300;
+  max-width: min(90vw, 460px);
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--text-strong);
+  color: var(--shell-bg);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease);
+}
+
+.epe-pc-aviso.is-visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .epe-pc-boton,
+  .epe-pc-aviso {
+    transition: none;
+  }
+}

@@ -27,6 +27,20 @@
     return btn;
   }
 
+  // Botón de pantalla completa: el mismo de las demás apps (plataforma: _comun/pantalla-completa-ui.js).
+  // Arranca oculto; la plataforma lo muestra solo si el navegador la ofrece y le pone el texto de cada estado.
+  function botonPantallaCompleta() {
+    var s = EpeDom.s;
+    function icono(clase, d) {
+      return s('svg', { viewBox: '0 0 24 24', class: clase, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' }, s('path', { d: d }));
+    }
+    return h('button', { class: 'epe-pc-boton', type: 'button', 'data-chrome': '', 'data-pantalla-completa': '', hidden: true }, [
+      icono('epe-pc-entrar', 'M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3'),
+      icono('epe-pc-salir', 'M3 8h3a2 2 0 0 0 2-2V3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M21 16h-3a2 2 0 0 0-2 2v3'),
+      h('span', { class: 'epe-pc-texto', texto: t('pc.entrar') })
+    ]);
+  }
+
   // Grupo de opciones tipo "chips": una sola elegida.
   function grupo(etiqueta, opciones, actual, alElegir) {
     var botones = [];
@@ -71,5 +85,5 @@
     return caja;
   }
 
-  root.EpeComp = { botonTema: botonTema, grupo: grupo, barraEjercicio: barraEjercicio, marca: marca, pieAtribucion: pieAtribucion, iconoTrazo: iconoTrazo };
+  root.EpeComp = { botonTema: botonTema, botonPantallaCompleta: botonPantallaCompleta, grupo: grupo, barraEjercicio: barraEjercicio, marca: marca, pieAtribucion: pieAtribucion, iconoTrazo: iconoTrazo };
 })(window);
