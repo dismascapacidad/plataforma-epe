@@ -5,7 +5,7 @@ import {
   ID_LIMPIAR,
   celdasBarrido,
   medirBarrido,
-} from '../../js/features/apps-epe/barrido/tablero.js';
+} from '../../js/features/apps-epe/_comun/tablero.js';
 import { construirArbol } from '../../js/features/apps-epe/barrido/patrones.js';
 
 const ids = (celdas) => celdas.map((c) => c.id);

@@ -1,6 +1,7 @@
 /**
  * tablero.js
- * Tablero propio de Barrido: qué celdas tiene y dónde cae cada una.
+ * Tablero de teclado en pantalla compartido por las apps de escritura: qué
+ * celdas tiene y dónde cae cada una. Hoy lo usa Barrido.
  *
  * Forma (la de un teclado en pantalla, como AsTeRICS Grid):
  *
@@ -18,9 +19,9 @@
  * ocupa), que sirve para dibujar la grilla CSS y para que los patrones
  * horizontal y vertical agrupen por fila o columna.
  *
- * Las letras y la acción ESPACIO se toman del tablero de Comunicación para
- * que sus ids y valores coincidan con lo que entiende `aplicarCelda`. Ese
- * tablero no se toca: Comunicación sigue teniendo su propia forma y HABLAR.
+ * Las letras y la acción ESPACIO salen de `celdasTablero`
+ * (comunicacion-cabeza/grilla.js) para que sus ids y valores coincidan con
+ * lo que entiende `aplicarCelda` (comunicacion-cabeza/texto.js).
  *
  * Módulo puro: no toca el DOM.
  */
