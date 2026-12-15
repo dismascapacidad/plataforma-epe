@@ -182,6 +182,13 @@
                 </select>
               </div>
               <div class="epe-barrido-inline">
+                <label for="bar-etiquetas">Borrar y limpiar</label>
+                <select id="bar-etiquetas" data-bar-etiquetas>
+                  <option value="nombre">Con texto</option>
+                  <option value="icono">Con íconos</option>
+                </select>
+              </div>
+              <div class="epe-barrido-inline">
                 <label for="bar-voz">Voz</label>
                 <select id="bar-voz" data-bar-voz></select>
               </div>
@@ -229,16 +236,11 @@
         <!-- Capa que recibe los toques cuando la pantalla es el pulsador (ver barrido/toque.js). -->
         <div class="epe-barrido-capa-toque" data-bar-capa-toque aria-hidden="true" hidden></div>
         <div class="epe-barrido-juego">
-          <div class="epe-barrido-panel-texto">
-            <div data-bar-bloque-objetivo>
-              <p class="epe-barrido-etiqueta">Copiá esta palabra</p>
-              <div class="epe-barrido-objetivo" data-bar-objetivo aria-live="polite"></div>
-            </div>
-            <p class="epe-barrido-etiqueta" data-bar-etiqueta-texto>Escribiste</p>
-            <p class="epe-barrido-texto" data-bar-texto aria-live="polite"></p>
-            <div class="epe-barrido-leyenda" data-bar-leyenda aria-label="Eventos de entrada"></div>
-            <p class="epe-barrido-estado" data-bar-estado role="status" aria-live="polite"></p>
+          <div class="epe-barrido-panel-texto" data-bar-bloque-objetivo>
+            <p class="epe-barrido-etiqueta">Copiá esta palabra</p>
+            <div class="epe-barrido-objetivo" data-bar-objetivo aria-live="polite"></div>
           </div>
+          <p class="epe-barrido-estado" data-bar-estado role="status" aria-live="polite"></p>
           <div class="epe-barrido-grilla" data-bar-grilla aria-label="Tablero"></div>
         </div>
       </div>

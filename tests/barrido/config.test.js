@@ -61,6 +61,24 @@ describe('validar configuración', () => {
   });
 });
 
+describe('etiquetas de borrar y limpiar', () => {
+  it('por defecto van con el nombre escrito', () => {
+    expect(CONFIG_INICIAL.etiquetasAcciones).toBe('nombre');
+    expect(validarConfig(null).etiquetasAcciones).toBe('nombre');
+  });
+  it('acepta nombre o ícono y descarta cualquier otra cosa', () => {
+    expect(validarConfig({ etiquetasAcciones: 'icono' }).etiquetasAcciones).toBe('icono');
+    expect(validarConfig({ etiquetasAcciones: 'nombre' }).etiquetasAcciones).toBe('nombre');
+    expect(validarConfig({ etiquetasAcciones: 'emoji' }).etiquetasAcciones).toBe('nombre');
+    expect(validarConfig({ etiquetasAcciones: 3 }).etiquetasAcciones).toBe('nombre');
+  });
+  it('se recuerda entre sesiones', () => {
+    const storage = storageFalso();
+    guardarConfig({ ...CONFIG_INICIAL, etiquetasAcciones: 'icono' }, storage);
+    expect(cargarConfig(storage).etiquetasAcciones).toBe('icono');
+  });
+});
+
 describe('pantalla táctil como pulsador', () => {
   it('por defecto no está elegida (se decide según el dispositivo) y filtra poco', () => {
     expect(CONFIG_INICIAL.toque).toBeNull();
