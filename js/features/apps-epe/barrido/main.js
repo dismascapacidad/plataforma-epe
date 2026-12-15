@@ -15,14 +15,13 @@
  * Los eventos de entrada llegan por teclas (teclado o dispositivo que emula un
  * teclado) o, si se elige, por la pantalla táctil (ver _comun/toque.js).
  */
-import { medirTablero, celdasTablero } from '../comunicacion-cabeza/grilla.js';
 import { aplicarCelda, textoParaHablar } from '../comunicacion-cabeza/texto.js';
 import { ordenarVoces, elegirVoz } from '../_comun/voz.js';
 import { crearVoz } from '../_comun/voz-web.js';
 import { cargarConfig, guardarConfig, INTERVALO_MIN_MS, INTERVALO_MAX_MS } from './config.js';
 import { NOMBRES_PATRON, PATRONES, construirArbol } from './patrones.js';
 import { crearMotor } from './motor.js';
-import { posicionarCeldas } from './tablero.js';
+import { ID_BORRAR, ID_LIMPIAR, celdasBarrido, medirBarrido } from './tablero.js';
 import {
   IDS_EVENTO,
   NOMBRES_EVENTO,
@@ -39,7 +38,6 @@ import {
   ESPERA_OPCIONES_MS,
   MANTENER_OPCIONES_MS,
   crearFiltroToque,
-  nombresZonas,
   zonaDeToque,
   zonasToque,
 } from '../_comun/toque.js';
@@ -77,6 +75,7 @@ function iniciar(raiz) {
     btnDispositivo: q('[data-configurar-dispositivo]'),
     btnRestaurar: q('[data-restaurar-dispositivo]'),
     layout: q('[data-bar-layout]'),
+    etiquetas: q('[data-bar-etiquetas]'),
     voz: q('[data-bar-voz]'),
     vozVel: q('[data-bar-voz-vel]'),
     vozVelOut: q('[data-bar-voz-vel-out]'),
@@ -89,9 +88,7 @@ function iniciar(raiz) {
     cerrarPalabras: q('[data-bar-cerrar-palabras]'),
     bloqueObjetivo: q('[data-bar-bloque-objetivo]'),
     objetivo: q('[data-bar-objetivo]'),
-    etiquetaTexto: q('[data-bar-etiqueta-texto]'),
-    texto: q('[data-bar-texto]'),
-    leyenda: q('[data-bar-leyenda]'),
+    texto: null, // el <span> de la barra de escritura; se crea con el tablero
     estado: q('[data-bar-estado]'),
     grilla: q('[data-bar-grilla]'),
     volver: Array.from(raiz.querySelectorAll('[data-volver-apps]')),
@@ -115,7 +112,7 @@ function iniciar(raiz) {
     iniciado: false,
     bloqueado: false, // mientras se dice la palabra completa: no se aceptan eventos
     texto: '',
-    celdas: celdasTablero(config.layout),
+    celdas: celdasBarrido(config.layout),
     posiciones: [],
     firma: '',
     motor: null,
@@ -146,6 +143,31 @@ function iniciar(raiz) {
   }
 
   // ── Tablero ─────────────────────────────────────────────────────────────
+  // Íconos de las acciones (trazos SVG de 24x24). Se arman con createElementNS:
+  // nada de innerHTML.
+  const ICONOS = {
+    [ID_BORRAR]: [
+      'M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z',
+      'M17.5 9.5l-5 5',
+      'M12.5 9.5l5 5',
+    ],
+    [ID_LIMPIAR]: ['M3 6h18', 'M8 6V4h8v2', 'M6 6l1 14h10l1-14', 'M10 10v6', 'M14 10v6'],
+  };
+
+  function crearIcono(id) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'epe-barrido-icono');
+    svg.setAttribute('aria-hidden', 'true');
+    ICONOS[id].forEach((trazo) => {
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', trazo);
+      svg.appendChild(path);
+    });
+    return svg;
+  }
+
   function construirTablero() {
     el.grilla.innerHTML = '';
     celdaEls.clear();
@@ -154,29 +176,44 @@ function iniciar(raiz) {
       d.className = 'epe-barrido-celda';
       d.dataset.id = c.id;
       d.dataset.tipo = c.tipo;
-      const s = document.createElement('span');
-      s.textContent = c.etiqueta;
-      d.appendChild(s);
+      if (c.tipo === 'barra') {
+        // La barra de escritura: muestra lo escrito; seleccionarla lo dice en voz alta.
+        d.setAttribute('role', 'group');
+        d.setAttribute('aria-label', 'Barra de escritura. Al seleccionarla se escucha lo escrito.');
+        const t = document.createElement('span');
+        t.className = 'epe-barrido-texto';
+        t.setAttribute('aria-live', 'polite');
+        d.appendChild(t);
+        el.texto = t;
+      } else if (config.etiquetasAcciones === 'icono' && ICONOS[c.id]) {
+        d.setAttribute('role', 'img');
+        d.setAttribute('aria-label', c.etiqueta);
+        d.appendChild(crearIcono(c.id));
+      } else {
+        const s = document.createElement('span');
+        s.textContent = c.etiqueta;
+        d.appendChild(s);
+      }
       el.grilla.appendChild(d);
       celdaEls.set(c.id, d);
     });
     st.firma = '';
+    renderTexto();
   }
 
   function acomodarTablero() {
-    const info = medirTablero({
+    const info = medirBarrido({
       layout: config.layout,
       ancho: el.grilla.clientWidth,
       alto: el.grilla.clientHeight,
       celdaMin: CELDA_MIN,
       gap: GAP,
     });
-    st.posiciones = posicionarCeldas(st.celdas, info.cols, info.spans);
-    st.posiciones.forEach((p) => {
+    st.posiciones = info.posiciones;
+    info.posiciones.forEach((p) => {
       const d = celdaEls.get(p.id);
       if (!d) return;
-      const n = info.spans[p.id] ?? 1;
-      d.style.gridColumn = `${p.col} / span ${Math.min(n, info.cols)}`;
+      d.style.gridColumn = `${p.col} / span ${p.cols}`;
       d.style.gridRow = String(p.fila);
     });
     el.grilla.style.gridTemplateColumns = `repeat(${info.cols}, minmax(0, 1fr))`;
@@ -187,6 +224,7 @@ function iniciar(raiz) {
       st.firma = firma;
       reconstruirMotor();
     }
+    if (el.texto) el.texto.scrollTop = el.texto.scrollHeight;
   }
 
   // ── Barrido ─────────────────────────────────────────────────────────────
@@ -260,53 +298,34 @@ function iniciar(raiz) {
   }
 
   function renderTexto() {
-    el.texto.textContent = (copiando() ? st.texto.toUpperCase() : st.texto) || '—';
+    if (el.texto) {
+      el.texto.textContent = copiando() ? st.texto.toUpperCase() : st.texto;
+      // Si el texto no entra, queda a la vista el final (lo último que se escribió).
+      el.texto.scrollTop = el.texto.scrollHeight;
+    }
     renderObjetivo();
   }
 
-  function renderLeyenda() {
-    el.leyenda.innerHTML = '';
-    if (toqueActivo()) {
-      // Con la pantalla como pulsador, la leyenda dice qué franja hace cada cosa.
-      const zonas = zonasToque(activos());
-      const nombres = nombresZonas(zonas.length);
-      zonas.forEach((id, i) => {
-        const item = document.createElement('span');
-        item.className = 'epe-barrido-leyenda-item';
-        const k = document.createElement('kbd');
-        k.className = 'epe-barrido-tecla';
-        k.textContent = nombres[i];
-        const t = document.createElement('span');
-        t.textContent = NOMBRES_EVENTO[id];
-        item.append(k, t);
-        el.leyenda.appendChild(item);
-      });
-      return;
-    }
-    activos().forEach((id) => {
-      const item = document.createElement('span');
-      item.className = 'epe-barrido-leyenda-item';
-      const k = document.createElement('kbd');
-      k.className = 'epe-barrido-tecla';
-      k.textContent = etiquetaTecla(config.teclas[id]);
-      const t = document.createElement('span');
-      t.textContent = NOMBRES_EVENTO[id];
-      item.append(k, t);
-      el.leyenda.appendChild(item);
-    });
+  function destellar(id) {
+    const d = celdaEls.get(id);
+    if (!d) return;
+    d.classList.add('is-elegida');
+    setTimeout(() => d.classList.remove('is-elegida'), 220);
   }
 
   function elegir(id) {
     const celda = st.celdas.find((c) => c.id === id);
     if (!celda) return;
+    // La barra de escritura: seleccionarla dice lo escrito (y, si la palabra está completa, sigue).
+    if (celda.tipo === 'barra') {
+      destellar(id);
+      accionHablar();
+      return;
+    }
     const r = aplicarCelda(st.texto, celda);
     st.texto = r.texto;
     renderTexto();
-    const d = celdaEls.get(id);
-    if (d) {
-      d.classList.add('is-elegida');
-      setTimeout(() => d.classList.remove('is-elegida'), 220);
-    }
+    destellar(id);
     if (r.hablar) accionHablar();
     else comprobarCopia();
   }
@@ -325,7 +344,7 @@ function iniciar(raiz) {
     } else {
       el.estado.classList.add('is-exito');
       el.estado.textContent =
-        '¡Listo! Usá el evento «Reproducir» (o la celda HABLAR) para escucharla y seguir.';
+        '¡Listo! Usá el evento «Reproducir» (o seleccioná la barra de escritura) para escucharla y seguir.';
     }
   }
 
@@ -354,7 +373,7 @@ function iniciar(raiz) {
     reiniciarTimer();
   }
 
-  /** HABLAR / evento Reproducir: dice lo escrito; si la palabra está completa, además sigue. */
+  /** Barra de escritura / evento Reproducir: dice lo escrito; si la palabra está completa, además sigue. */
   function accionHablar() {
     if (copiaCompleta()) {
       completarPalabra();
@@ -506,7 +525,6 @@ function iniciar(raiz) {
     el.avisoTeclas.textContent = mensaje;
     renderEventos();
     if (id) el.eventos.querySelector(`[data-evento="${id}"]`)?.focus();
-    renderLeyenda();
   }
 
   function aplicarConfigAlDom() {
@@ -518,6 +536,7 @@ function iniciar(raiz) {
     el.velocidad.value = String(intervaloASlider(config.intervaloMs));
     el.vueltas.value = String(config.vueltas);
     el.layout.value = config.layout;
+    el.etiquetas.value = config.etiquetasAcciones;
     el.vozVel.value = String(config.velocidadVoz);
     el.toqueMantener.value = String(config.toqueMantenerMs);
     el.toqueEspera.value = String(config.toqueEsperaMs);
@@ -538,13 +557,11 @@ function iniciar(raiz) {
     el.velocidadOut.textContent = `pasa cada ${coma(config.intervaloMs / 1000)} s`;
     el.vozVelOut.textContent = `${coma(config.velocidadVoz)}×`;
     el.bloqueObjetivo.hidden = !copiando();
-    el.etiquetaTexto.textContent = copiando() ? 'Escribiste' : 'Texto';
     el.btnDispositivo.hidden = activos().length === 0;
     el.toque.checked = toqueActivo();
     el.toqueOpciones.hidden = !toqueActivo();
     el.notaToque.textContent = notaToque();
     renderEventos();
-    renderLeyenda();
     renderCapaToque();
   }
 
@@ -712,7 +729,13 @@ function iniciar(raiz) {
   el.layout.addEventListener('change', () => {
     config.layout = el.layout.value;
     guardarConfig(config);
-    st.celdas = celdasTablero(config.layout);
+    st.celdas = celdasBarrido(config.layout);
+    construirTablero();
+    acomodarTablero();
+  });
+  el.etiquetas.addEventListener('change', () => {
+    config.etiquetasAcciones = el.etiquetas.value;
+    guardarConfig(config);
     construirTablero();
     acomodarTablero();
   });
@@ -791,7 +814,6 @@ function iniciar(raiz) {
     }
     st.motor?.reiniciar();
     renderTexto();
-    renderLeyenda();
     actualizarCapaToque();
     acomodarTablero();
     resaltar();

@@ -3,7 +3,7 @@
  * Lo que se practica con el barrido. Hay dos objetivos:
  *  - Copiar una palabra: se muestra una palabra y hay que armarla letra por
  *    letra. Al completarla se reproduce y se pasa a la siguiente.
- *  - Comunicación: se escribe libremente y se reproduce con HABLAR.
+ *  - Comunicación: se escribe libremente y se reproduce con la barra de escritura.
  *
  * Acá vive la parte de "copiar una palabra" (lista de palabras, comparación
  * letra por letra, pasar a la siguiente). El texto libre usa texto.js de

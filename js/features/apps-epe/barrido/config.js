@@ -23,6 +23,8 @@ export const NOMBRES_OBJETIVO = {
   comunicacion: 'Comunicación',
 };
 export const DISPOSICIONES = ['abc', 'qwerty'];
+/** Cómo se rotulan «borrar» y «limpiar» en el tablero. */
+export const ETIQUETAS_ACCIONES = ['nombre', 'icono'];
 
 /** Rango del intervalo del barrido automático (ms entre una opción y la siguiente). */
 export const INTERVALO_MIN_MS = 400;
@@ -34,7 +36,8 @@ export const VUELTAS_MAX = 5;
  * @typedef {{objetivo:string, metodo:string, patron:string, conRetroceso:boolean,
  *   intervaloMs:number, vueltas:number, layout:string, reproduccion:string,
  *   teclas:Record<string,string>, vozNombre:string|null, velocidadVoz:number,
- *   toque:boolean|null, toqueMantenerMs:number, toqueEsperaMs:number}} Config
+ *   etiquetasAcciones:string, toque:boolean|null, toqueMantenerMs:number,
+ *   toqueEsperaMs:number}} Config
  */
 
 /** @type {Config} */
@@ -46,6 +49,7 @@ export const CONFIG_INICIAL = {
   intervaloMs: 1500, // solo en automático
   vueltas: 2, // veces que se recorre un grupo antes de volver al nivel de arriba
   layout: 'abc', // 'abc' | 'qwerty'
+  etiquetasAcciones: 'nombre', // 'nombre' (la palabra) | 'icono' (borrar y limpiar)
   reproduccion: 'auto', // 'auto' (al completar la palabra) | 'tecla' (evento Reproducir)
   teclas: { ...TECLAS_POR_DEFECTO },
   vozNombre: null,
@@ -90,6 +94,9 @@ export function validarConfig(c) {
     salida.vueltas = c.vueltas;
   }
   if (DISPOSICIONES.includes(c.layout)) salida.layout = c.layout;
+  if (ETIQUETAS_ACCIONES.includes(c.etiquetasAcciones)) {
+    salida.etiquetasAcciones = c.etiquetasAcciones;
+  }
   if (c.reproduccion === 'auto' || c.reproduccion === 'tecla') salida.reproduccion = c.reproduccion;
   if (typeof c.vozNombre === 'string') salida.vozNombre = c.vozNombre;
   if (Number.isFinite(c.velocidadVoz) && c.velocidadVoz >= 0.5 && c.velocidadVoz <= 1.6) {
