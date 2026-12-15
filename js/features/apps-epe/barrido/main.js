@@ -21,7 +21,7 @@ import { crearVoz } from '../_comun/voz-web.js';
 import { cargarConfig, guardarConfig, INTERVALO_MIN_MS, INTERVALO_MAX_MS } from './config.js';
 import { NOMBRES_PATRON, PATRONES, construirArbol } from './patrones.js';
 import { crearMotor } from './motor.js';
-import { ID_BORRAR, ID_LIMPIAR, celdasBarrido, medirBarrido } from './tablero.js';
+import { ID_BORRAR, ID_LIMPIAR, celdasBarrido, medirBarrido } from '../_comun/tablero.js';
 import {
   IDS_EVENTO,
   NOMBRES_EVENTO,

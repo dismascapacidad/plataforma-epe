@@ -17,7 +17,7 @@ export default [
       'js/features/apps-epe/barrido/motor.js',
       'js/features/apps-epe/barrido/eventos.js',
       'js/features/apps-epe/barrido/config.js',
-      'js/features/apps-epe/barrido/tablero.js',
+      'js/features/apps-epe/_comun/tablero.js',
       'js/features/apps-epe/_comun/toque.js',
       'js/features/apps-epe/barrido/objetivos.js',
       'js/features/apps-epe/barrido/main.js',
