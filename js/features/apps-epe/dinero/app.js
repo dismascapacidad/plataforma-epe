@@ -87,7 +87,7 @@
           h('h1', { texto: t('app.titulo') }),
           h('p', { class: 'cabecera-sub', texto: t('app.sub') })
         ]),
-        EpeComp.botonTema()
+        h('div', { class: 'epe-app-header-right' }, [EpeComp.botonPantallaCompleta(), EpeComp.botonTema()])
       ]));
       raiz.appendChild(app.pantalla);
       raiz.appendChild(EpeComp.pieAtribucion());

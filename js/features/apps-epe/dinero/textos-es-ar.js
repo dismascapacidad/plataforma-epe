@@ -9,6 +9,7 @@
       'app.sub': 'Equipar para Equipar · Práctica',
       'app.volver': '← Apps EpE',
       'tema.alternar': 'Cambiar entre modo claro y oscuro',
+      'pc.entrar': 'Pantalla completa',
       'config.acceso': 'Cómo respondés',
       'acceso.cambiar': 'Cambiar…',
       'acceso.listo': 'Listo',

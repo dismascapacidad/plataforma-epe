@@ -25,3 +25,10 @@
 .epe-app-back:hover {
   color: var(--text-strong);
 }
+
+/* Grupo de la derecha del encabezado: pantalla completa y modo oscuro. */
+.epe-app-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
