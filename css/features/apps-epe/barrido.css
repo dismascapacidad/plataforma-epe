@@ -386,6 +386,7 @@
 }
 
 .epe-barrido-celda {
+  cursor: pointer;
   position: relative;
   overflow: hidden;
   min-width: 0;

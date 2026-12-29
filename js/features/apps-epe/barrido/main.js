@@ -32,6 +32,7 @@ import {
 import {
   IDS_EVENTO,
   NOMBRES_EVENTO,
+  accionDeTeclaDirecta,
   asignarTecla,
   descripcionEvento,
   entradasParaDispositivo,
@@ -922,6 +923,22 @@ function iniciar(raiz) {
     }),
   );
 
+  // ── Escritura directa ────────────────────────────────────────────────────
+  // Además del barrido, se puede escribir como en un teclado en pantalla común:
+  // clic (o toque) sobre una casilla, Retroceso para borrar, Supr para limpiar.
+  // Si la pantalla táctil es el pulsador, la capa de toque tapa el tablero y
+  // manda el pulsador: son dos usos del mismo gesto.
+  function esCampoDeTexto(nodo) {
+    return !!nodo?.closest?.('input, textarea, select, [contenteditable="true"]');
+  }
+
+  el.grilla.addEventListener('click', (ev) => {
+    if (!st.jugando || st.bloqueado || toqueActivo()) return;
+    const celda = ev.target instanceof Element ? ev.target.closest('[data-id]') : null;
+    if (!celda || !el.grilla.contains(celda)) return;
+    elegir(/** @type {HTMLElement} */ (celda).dataset.id);
+  });
+
   // ── Teclado ──────────────────────────────────────────────────────────────
   document.addEventListener('keydown', (ev) => {
     // Asignando la tecla de un evento.
@@ -955,6 +972,13 @@ function iniciar(raiz) {
       return;
     }
     if (!st.jugando) return;
+    // Escritura directa: Retroceso borra y Supr limpia, sin pasar por el barrido.
+    const directa = accionDeTeclaDirecta(ev);
+    if (directa && !esCampoDeTexto(ev.target)) {
+      ev.preventDefault();
+      if (!st.bloqueado) elegir(directa === 'borrar' ? ID_BORRAR : ID_LIMPIAR);
+      return;
+    }
     const id = eventoDeTecla(config.teclas, activos(), ev.key);
     if (!id) return;
     // Que Espacio no scrollee ni active el botón con foco.

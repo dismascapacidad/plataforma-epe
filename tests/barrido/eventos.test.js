@@ -3,6 +3,7 @@ import {
   asignarTecla,
   eventoDeTecla,
   validarTecla,
+  accionDeTeclaDirecta,
   entradasParaDispositivo,
   descripcionEvento,
   TECLAS_POR_DEFECTO,
@@ -84,6 +85,28 @@ describe('validar tecla', () => {
     expect(validarTecla('Escape').ok).toBe(false);
     expect(validarTecla('Shift').ok).toBe(false);
     expect(validarTecla('').ok).toBe(false);
+  });
+  it('rechaza Retroceso y Supr: escriben directo (borrar y limpiar)', () => {
+    expect(validarTecla('Backspace').ok).toBe(false);
+    expect(validarTecla('Delete').ok).toBe(false);
+  });
+});
+
+describe('escritura directa con el teclado', () => {
+  it('Retroceso borra y Supr limpia', () => {
+    expect(accionDeTeclaDirecta({ key: 'Backspace' })).toBe('borrar');
+    expect(accionDeTeclaDirecta({ key: 'Delete' })).toBe('limpiar');
+  });
+  it('no hace nada con otras teclas', () => {
+    for (const key of ['a', 'Enter', ' ', 'k', 'Escape', 'ArrowLeft']) {
+      expect(accionDeTeclaDirecta({ key })).toBeNull();
+    }
+  });
+  it('con un modificador no cuenta (son atajos del navegador o del sistema)', () => {
+    for (const mod of ['ctrlKey', 'altKey', 'shiftKey', 'metaKey']) {
+      expect(accionDeTeclaDirecta({ key: 'Backspace', [mod]: true })).toBeNull();
+      expect(accionDeTeclaDirecta({ key: 'Delete', [mod]: true })).toBeNull();
+    }
   });
 });
 
