@@ -4,6 +4,7 @@ import {
   ID_BORRAR_FINAL,
   ID_ESPACIO,
   ID_LIMPIAR,
+  TAMANOS_DESCANSO,
   celdasBarrido,
   medirBarrido,
   posicionesDeEscaneo,
@@ -245,4 +246,135 @@ describe('orden de escaneo: letras, espacio, borrar de abajo y, al final, la fil
       expect(arbol.hijos[1].celdas).toContain(ID_BARRA);
     },
   );
+});
+
+describe('zona de descanso (dwell con la cabeza)', () => {
+  const base = { ancho: 1200, alto: 700, celdaMin: 60, gap: 8 };
+  const ocupadas = (info) => {
+    const set = new Set();
+    for (const p of info.posiciones) {
+      for (let c = p.col; c < p.col + p.cols; c += 1) set.add(`${c},${p.fila}`);
+    }
+    return set;
+  };
+
+  it('los tamaños disponibles son chica y mediana', () => {
+    expect(TAMANOS_DESCANSO).toEqual(['chica', 'mediana']);
+  });
+
+  it('sin descanso no hay hueco, y un valor desconocido se ignora', () => {
+    for (const layout of ['abc', 'qwerty']) {
+      expect(medirBarrido({ ...base, layout }).hueco).toBeNull();
+      expect(medirBarrido({ ...base, layout, descanso: 'enorme' }).hueco).toBeNull();
+      expect(medirBarrido({ ...base, layout, descanso: null })).toEqual(
+        medirBarrido({ ...base, layout }),
+      );
+    }
+  });
+
+  it.each(['chica', 'mediana'])(
+    'ABC %s: el hueco queda en la zona de teclas, rodeado de celdas, y no pisa ninguna',
+    (tam) => {
+      const info = medirBarrido({ ...base, layout: 'abc', descanso: tam });
+      const h = info.hueco;
+      expect(h.cols).toBe(tam === 'chica' ? 1 : 2);
+      expect(h.filas).toBe(h.cols);
+      // Rodeado: nunca en el borde, y nunca en la fila de arriba.
+      expect(h.col).toBeGreaterThan(1);
+      expect(h.fila).toBeGreaterThan(2);
+      expect(h.col + h.cols - 1).toBeLessThan(info.cols);
+      expect(h.fila + h.filas - 1).toBeLessThan(info.filas);
+      expect(info.posiciones).toHaveLength(32);
+      const usadas = ocupadas(info);
+      // Las celdas no se pisan: cada una ocupa su lugar.
+      expect(usadas.size).toBe(info.posiciones.reduce((n, p) => n + p.cols, 0));
+      for (let c = h.col; c < h.col + h.cols; c += 1) {
+        for (let f = h.fila; f < h.fila + h.filas; f += 1) {
+          expect(usadas.has(`${c},${f}`)).toBe(false);
+        }
+      }
+      for (const p of info.posiciones) {
+        expect(p.col + p.cols - 1).toBeLessThanOrEqual(info.cols);
+        expect(p.fila).toBeLessThanOrEqual(info.filas);
+      }
+    },
+  );
+
+  it('ABC: la fila de arriba sigue completa y el orden de lectura no cambia', () => {
+    const con = medirBarrido({ ...base, layout: 'abc', descanso: 'mediana' });
+    const arriba = con.posiciones.filter((p) => p.fila === 1);
+    expect(arriba.map((p) => p.id)).toEqual([ID_BARRA, ID_BORRAR, ID_LIMPIAR]);
+    expect(arriba.reduce((n, p) => n + p.cols, 0)).toBe(con.cols);
+    const teclas = con.posiciones
+      .filter((p) => p.fila > 1)
+      .sort((a, b) => a.fila - b.fila || a.col - b.col)
+      .map((p) => p.id);
+    expect(teclas).toEqual(ids(celdasBarrido('abc').slice(0, -3)));
+  });
+
+  it('QWERTY: suma una fila y deja la franja entre la 2.ª y la 3.ª fila de letras', () => {
+    const sin = medirBarrido({ ...base, layout: 'qwerty' });
+    const info = medirBarrido({ ...base, layout: 'qwerty', descanso: 'mediana' });
+    expect(info.filas).toBe(sin.filas + 1);
+    expect(info.hueco).toEqual({ col: 4, fila: 4, cols: 4, filas: 1 });
+    const p = porId(info);
+    expect(p[ID_BARRA].fila).toBe(1);
+    expect(p['l-Q'].fila).toBe(2);
+    expect(p['l-A'].fila).toBe(3);
+    expect(p['l-Z'].fila).toBe(5);
+    expect(p[ID_ESPACIO].fila).toBe(6);
+    expect(p[ID_BORRAR_FINAL].fila).toBe(6);
+    const usadas = ocupadas(info);
+    for (let c = 1; c <= 10; c += 1) expect(usadas.has(`${c},4`)).toBe(false);
+    expect(info.posiciones).toHaveLength(32);
+  });
+
+  it('QWERTY chica: franja de 2 columnas, centrada', () => {
+    const info = medirBarrido({ ...base, layout: 'qwerty', descanso: 'chica' });
+    expect(info.hueco).toEqual({ col: 5, fila: 4, cols: 2, filas: 1 });
+  });
+
+  it('el hueco no agrega celdas ni cambia qué se recorre', () => {
+    for (const layout of ['abc', 'qwerty']) {
+      const sin = medirBarrido({ ...base, layout });
+      const con = medirBarrido({ ...base, layout, descanso: 'mediana' });
+      expect(ids(con.posiciones).sort()).toEqual(ids(sin.posiciones).sort());
+      expect(Math.min(con.celdaAncho, con.celdaAlto)).toBeLessThanOrEqual(
+        Math.min(sin.celdaAncho, sin.celdaAlto),
+      );
+    }
+  });
+
+  it('en cualquier tamaño ninguna celda se pisa ni se sale, y el hueco queda libre', () => {
+    for (const layout of ['abc', 'qwerty']) {
+      for (const tam of TAMANOS_DESCANSO) {
+        for (const [ancho, alto] of [
+          [1200, 700],
+          [1024, 600],
+          [390, 600],
+          [1920, 900],
+          [0, 0],
+        ]) {
+          const info = medirBarrido({ layout, ancho, alto, descanso: tam });
+          const usadas = new Set();
+          for (const p of info.posiciones) {
+            expect(p.col + p.cols - 1).toBeLessThanOrEqual(info.cols);
+            expect(p.fila).toBeLessThanOrEqual(info.filas);
+            for (let c = p.col; c < p.col + p.cols; c += 1) {
+              const k = `${c},${p.fila}`;
+              expect(usadas.has(k)).toBe(false);
+              usadas.add(k);
+            }
+          }
+          const h = info.hueco;
+          for (let c = h.col; c < h.col + h.cols; c += 1) {
+            for (let f = h.fila; f < h.fila + h.filas; f += 1) {
+              expect(usadas.has(`${c},${f}`)).toBe(false);
+            }
+          }
+          expect(info.posiciones).toHaveLength(32);
+        }
+      }
+    }
+  });
 });

@@ -12,6 +12,7 @@
  * Módulo puro: no toca el DOM.
  */
 import { etiquetaTecla, normalizarTecla } from '../comunicacion-cabeza/config.js';
+import { accionDeTeclaDirecta } from '../_comun/escritura-directa.js';
 
 export { etiquetaTecla, normalizarTecla };
 
@@ -91,25 +92,9 @@ const RESERVADAS = new Set([
   'unidentified',
 ]);
 
-/**
- * Escritura directa con el teclado, siempre disponible mientras se juega:
- * Retroceso borra la última letra y Supr limpia todo. Por eso no se pueden
- * asignar a un evento de entrada.
- * @type {Record<string, 'borrar'|'limpiar'>}
- */
-const TECLAS_DIRECTAS = { backspace: 'borrar', delete: 'limpiar' };
-
-/**
- * Si la tecla es una de las de escritura directa, qué acción hace. Con
- * cualquier modificador (Ctrl, Alt, Mayús, Meta) no cuenta: esas combinaciones
- * son del navegador o del sistema.
- * @param {{key:string, ctrlKey?:boolean, altKey?:boolean, shiftKey?:boolean, metaKey?:boolean}} ev
- * @returns {'borrar'|'limpiar'|null}
- */
-export function accionDeTeclaDirecta(ev) {
-  if (ev.ctrlKey || ev.altKey || ev.shiftKey || ev.metaKey) return null;
-  return TECLAS_DIRECTAS[normalizarTecla(ev.key)] ?? null;
-}
+// La escritura directa (Retroceso borra, Supr limpia) es la misma en las dos apps de
+// comunicación: vive en _comun/escritura-directa.js.
+export { accionDeTeclaDirecta };
 
 /** @returns {{ok:boolean, tecla?:string, motivo?:string}} */
 export function validarTecla(tecla) {

@@ -44,6 +44,7 @@ export function crearSesion(config, inicio) {
     posiciones: [], // { x, y } de una ventana de quietud
     caracteres: 0,
     habladas: 0,
+    directas: 0,
     recentrados: 0,
   };
 
@@ -52,7 +53,8 @@ export function crearSesion(config, inicio) {
     seleccion(t, celda) {
       s.selecciones.push({ t, id: celda.id, tipo: celda.tipo });
       if (celda.tipo === 'letra') s.caracteres += 1;
-      if (celda.valor === 'hablar') s.habladas += 1;
+      // Seleccionar la barra de escritura es pedirle a la app que diga lo escrito.
+      if (celda.tipo === 'barra') s.habladas += 1;
     },
     intentoSinEfecto(motivo) {
       if (motivo in s.intentosSinEfecto) s.intentosSinEfecto[motivo] += 1;
@@ -60,6 +62,10 @@ export function crearSesion(config, inicio) {
     /** Una muestra periódica de si hay puntero fresco. */
     muestra(t, hayPuntero) {
       s.muestras.push({ t, hayPuntero: !!hayPuntero });
+    },
+    /** Borró o limpió con el teclado: no es una selección con cabeza, no entra en las medidas. */
+    teclaDirecta() {
+      s.directas += 1;
     },
     /** El usuario recentró el puntero (mucho recentrado = deriva o mala postura). */
     recentrado() {
@@ -92,6 +98,7 @@ export function crearSesion(config, inicio) {
         selecciones: s.selecciones.length,
         caracteres: s.caracteres,
         habladas: s.habladas,
+        directas: s.directas,
         recentrados: s.recentrados,
         medianaEntreSeleccionesS: redondear(mediana(intervalos), 2),
         intentosFuera: s.intentosSinEfecto.fuera,
@@ -115,9 +122,13 @@ export function resumenTexto(r) {
   if (r.descansoTam) l.push(`Zona de descanso central: ${r.descansoTam}`);
   if (r.celdaMinPx) l.push(`Tamaño mínimo de celda configurado: ${r.celdaMinPx} px`);
   l.push(`Duración: ${r.duracionS} s`);
-  l.push(`Selecciones: ${r.selecciones} (${r.caracteres} letras, ${r.habladas} veces HABLAR)`);
+  const dichas = r.habladas === 1 ? '1 vez' : `${r.habladas} veces`;
+  l.push(`Selecciones: ${r.selecciones} (${r.caracteres} letras, ${dichas} dicho en voz alta)`);
   if (r.medianaEntreSeleccionesS !== null) {
     l.push(`Tiempo mediano entre selecciones: ${r.medianaEntreSeleccionesS} s`);
+  }
+  if (r.directas > 0) {
+    l.push(`Borrar o limpiar con el teclado (no cuenta como selección): ${r.directas}`);
   }
   if (r.recentrados > 0) l.push(`Recentrados del puntero: ${r.recentrados}`);
   if (r.modo === 'pulsador') {

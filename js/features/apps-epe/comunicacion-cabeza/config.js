@@ -4,12 +4,15 @@
  * try/catch (mismo criterio que theme.js): sin storage, la app anda igual.
  */
 
+import { APARIENCIA_INICIAL, aparienciaValida } from '../_comun/apariencia-config.js';
+
 const CLAVE = 'epe-comunicacion-cabeza';
 
 /**
  * @typedef {{seleccion:string, dwellMs:number, celdaMin:number, vozNombre:string|null,
  *   velocidad:number, ocultarVista:boolean, teclaRecentrar:string|null, layout:string,
- *   descanso:boolean, descansoTam:string}} Config
+ *   descanso:boolean, descansoTam:string, etiquetasAcciones:string, tamanoLetra:string,
+ *   contraste:boolean, colorLetra:string}} Config
  */
 
 /** @type {Config} */
@@ -26,17 +29,22 @@ export const CONFIG_INICIAL = {
   // Zona central sin selección para descansar (solo en modo dwell).
   descanso: true,
   descansoTam: 'mediana', // 'chica' | 'mediana'
+  // Apariencia compartida con Barrido (ver _comun/apariencia-config.js).
+  ...APARIENCIA_INICIAL,
 };
 
 /**
  * Teclas que ya tienen otro uso en la app y no se pueden asignar al
  * recentrado: las del pulsador (K y Espacio), Esc (reabre la configuración),
- * F9/F1 (atajos de Tracky) y las que solas no cuentan como tecla.
+ * Retroceso y Supr (escritura directa), F9/F1 (atajos de Tracky) y las que solas
+ * no cuentan como tecla.
  */
 const RESERVADAS = new Set([
   'k',
   ' ',
   'escape',
+  'backspace',
+  'delete',
   'f9',
   'f1',
   'shift',
@@ -61,6 +69,12 @@ export function validarTeclaRecentrar(tecla) {
   if (!t) return { ok: false, motivo: 'No se detectó ninguna tecla.' };
   if (t === 'k' || t === ' ') {
     return { ok: false, motivo: 'K y Espacio son del pulsador: elegí otra tecla.' };
+  }
+  if (t === 'backspace' || t === 'delete') {
+    return {
+      ok: false,
+      motivo: 'Retroceso borra y Supr limpia lo escrito: elegí otra tecla.',
+    };
   }
   if (RESERVADAS.has(t)) return { ok: false, motivo: 'Esa tecla ya tiene otro uso: elegí otra.' };
   return { ok: true, tecla: t };
@@ -99,6 +113,7 @@ function valida(c) {
   if (c.layout === 'abc' || c.layout === 'qwerty') salida.layout = c.layout;
   if (typeof c.descanso === 'boolean') salida.descanso = c.descanso;
   if (c.descansoTam === 'chica' || c.descansoTam === 'mediana') salida.descansoTam = c.descansoTam;
+  Object.assign(salida, aparienciaValida(c));
   // null = el profesional la quitó a propósito; un valor inválido vuelve a la de fábrica.
   if (c.teclaRecentrar === null) salida.teclaRecentrar = null;
   else if (typeof c.teclaRecentrar === 'string' && validarTeclaRecentrar(c.teclaRecentrar).ok) {

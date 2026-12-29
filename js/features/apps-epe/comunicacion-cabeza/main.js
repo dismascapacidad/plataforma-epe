@@ -9,9 +9,12 @@
  * de uso queda un resumen medido para decidir si el equipo sirve.
  *
  * Este archivo solo une piezas (DOM, cámara, voz, storage). La lógica está
- * en módulos puros con tests: grilla, texto, voz, seleccion, metricas.
+ * en módulos puros con tests: tablero (compartido con Barrido), texto, voz,
+ * seleccion, metricas.
  */
-import { medirTablero, celdasTablero, plantillaTablero } from './grilla.js';
+import { ID_BORRAR, ID_LIMPIAR, celdasBarrido, medirBarrido } from '../_comun/tablero.js';
+import { ICONOS, crearApariencia, crearIcono } from '../_comun/apariencia.js';
+import { accionDeTeclaDirecta, esCampoDeTexto } from '../_comun/escritura-directa.js';
 import { aplicarCelda, textoParaHablar } from './texto.js';
 import { ordenarVoces, elegirVoz } from '../_comun/voz.js';
 import { crearSeleccion } from './seleccion.js';
@@ -73,11 +76,21 @@ function iniciar(raiz) {
     descansoWrap: q('[data-cc-descanso-wrap]'),
     descanso: q('[data-cc-descanso]'),
     descansoTam: q('[data-cc-descanso-tam]'),
+    abrirApariencia: q('[data-cc-abrir-apariencia]'),
+    modalApariencia: q('[data-cc-modal-apariencia]'),
+    cerrarApariencia: q('[data-cc-cerrar-apariencia]'),
+    etiquetas: q('[data-cc-etiquetas]'),
+    tamanoLetra: q('[data-cc-tamano-letra]'),
+    contraste: q('[data-cc-contraste]'),
+    contrasteOpciones: q('[data-cc-contraste-opciones]'),
+    colorLetra: q('[data-cc-color-letra]'),
+    contrasteInfo: q('[data-cc-contraste-info]'),
+    previa: q('[data-cc-previa]'),
     resumen: q('[data-cc-resumen]'),
     copiarResumen: q('[data-cc-copiar-resumen]'),
     trackyHost: q('[data-cc-tracky-host]'),
     chip: q('[data-cc-chip]'),
-    texto: q('[data-cc-texto]'),
+    texto: null, // el <span> de la barra de escritura; se crea con el tablero
     estadoVoz: q('[data-cc-estado-voz]'),
     grilla: q('[data-cc-grilla]'),
     btnDispositivo: q('[data-configurar-dispositivo]'),
@@ -94,7 +107,7 @@ function iniciar(raiz) {
   };
 
   const config = cargarConfig();
-  let celdas = celdasTablero(config.layout);
+  let celdas = celdasBarrido(config.layout);
   const celdaEls = new Map();
   const voz = crearVoz();
   const coma = (n, d = 1) => n.toFixed(d).replace('.', ',');
@@ -128,6 +141,9 @@ function iniciar(raiz) {
     el.descansoTam.value = config.descansoTam;
     el.vel.value = String(config.velocidad);
     el.ocultar.checked = config.ocultarVista;
+    el.etiquetas.value = config.etiquetasAcciones;
+    apariencia.mostrarConfig();
+    apariencia.aplicar();
     actualizarEtiquetasConfig();
   }
 
@@ -143,6 +159,28 @@ function iniciar(raiz) {
     el.celdaOut.textContent = `${config.celdaMin} px`;
     el.velOut.textContent = `${coma(config.velocidad)}×`;
   }
+
+  // ── Apariencia: tamaño de la letra, contraste e íconos ───────────────────
+  // El modal, el ajuste de las letras y los íconos son los mismos que usa
+  // Barrido (ver _comun/apariencia.js).
+  const apariencia = crearApariencia({
+    config,
+    guardar: () => guardarConfig(config),
+    grilla: el.grilla,
+    celdas: () => celdaEls,
+    el: {
+      modal: el.modalApariencia,
+      abrir: el.abrirApariencia,
+      cerrar: el.cerrarApariencia,
+      tamano: el.tamanoLetra,
+      contraste: el.contraste,
+      opciones: el.contrasteOpciones,
+      color: el.colorLetra,
+      info: el.contrasteInfo,
+      previa: el.previa,
+    },
+    coma,
+  });
 
   // ── Tablero ────────────────────────────────────────────────────────
   /** Tamaño de la zona de descanso en uso, o null (solo existe en dwell). */
@@ -160,24 +198,38 @@ function iniciar(raiz) {
     descansoEl.setAttribute('aria-hidden', 'true');
     descansoEl.textContent = 'Descanso';
     el.grilla.appendChild(descansoEl);
-    const spans = plantillaTablero(config.layout)?.spans ?? {};
     celdas.forEach((c) => {
       const d = document.createElement('div');
       d.className = 'epe-cc-celda';
       d.dataset.celda = c.id;
       d.dataset.id = c.id;
       d.dataset.tipo = c.tipo;
-      if (spans[c.id] > 1) d.style.gridColumn = `span ${spans[c.id]}`;
-      const s = document.createElement('span');
-      s.textContent = c.etiqueta;
-      d.appendChild(s);
+      if (c.tipo === 'barra') {
+        // La barra de escritura: muestra lo escrito; seleccionarla lo dice en voz alta.
+        d.setAttribute('role', 'group');
+        d.setAttribute('aria-label', 'Barra de escritura. Al seleccionarla se escucha lo escrito.');
+        const t = document.createElement('span');
+        t.className = 'epe-cc-texto';
+        t.setAttribute('aria-live', 'polite');
+        d.appendChild(t);
+        el.texto = t;
+      } else if (config.etiquetasAcciones === 'icono' && ICONOS[c.id]) {
+        d.setAttribute('role', 'img');
+        d.setAttribute('aria-label', c.etiqueta);
+        d.appendChild(crearIcono(c.id));
+      } else {
+        const s = document.createElement('span');
+        s.textContent = c.etiqueta;
+        d.appendChild(s);
+      }
       el.grilla.appendChild(d);
       celdaEls.set(c.id, d);
     });
+    renderTexto();
   }
 
   function acomodarTablero() {
-    const info = medirTablero({
+    const info = medirBarrido({
       layout: config.layout,
       ancho: el.grilla.clientWidth,
       alto: el.grilla.clientHeight,
@@ -186,14 +238,11 @@ function iniciar(raiz) {
       descanso: descansoActivo(),
     });
     st.grillaInfo = info;
-    celdaEls.forEach((d, id) => {
-      const p = info.posiciones?.[id];
-      d.style.gridColumn = p
-        ? `${p.col} / span ${p.cols}`
-        : info.spans[id] > 1
-          ? `span ${info.spans[id]}`
-          : '';
-      d.style.gridRow = p ? String(p.fila) : '';
+    info.posiciones.forEach((p) => {
+      const d = celdaEls.get(p.id);
+      if (!d) return;
+      d.style.gridColumn = `${p.col} / span ${p.cols}`;
+      d.style.gridRow = String(p.fila);
     });
     if (descansoEl) {
       const h = info.hueco;
@@ -203,6 +252,7 @@ function iniciar(raiz) {
     }
     el.grilla.style.gridTemplateColumns = `repeat(${info.cols}, minmax(0, 1fr))`;
     el.grilla.style.gridTemplateRows = `repeat(${info.filas}, minmax(0, 1fr))`;
+    apariencia.ajustarLetras();
     const lado = Math.min(info.celdaAncho, info.celdaAlto);
     el.celdaAviso.textContent = info.cumpleMinimo
       ? `En esta pantalla las celdas quedan de unos ${lado} px.`
@@ -211,7 +261,10 @@ function iniciar(raiz) {
   }
 
   function renderTexto() {
-    el.texto.textContent = st.texto || '—';
+    if (!el.texto) return;
+    el.texto.textContent = st.texto;
+    // Si el texto no entra, queda a la vista el final (lo último que se escribió).
+    el.texto.scrollTop = el.texto.scrollHeight;
   }
 
   // ── Selección ─────────────────────────────────────────────────────────
@@ -260,12 +313,27 @@ function iniciar(raiz) {
     st.texto = r.texto;
     renderTexto();
     st.tramo?.seleccion(ahora(), celda);
-    const d = celdaEls.get(id);
-    if (d) {
-      d.classList.add('is-elegida');
-      setTimeout(() => d.classList.remove('is-elegida'), 220);
-    }
+    destellar(id);
     if (r.hablar) hablarTexto();
+  }
+
+  function destellar(id) {
+    const d = celdaEls.get(id);
+    if (!d) return;
+    d.classList.add('is-elegida');
+    setTimeout(() => d.classList.remove('is-elegida'), 220);
+  }
+
+  // Escritura directa con el teclado (Retroceso borra, Supr limpia): para quien
+  // acompaña. No cuenta como selección con cabeza (no entra en las medidas del
+  // resumen), solo se anota aparte.
+  function escribirDirecto(id) {
+    const celda = celdas.find((c) => c.id === id);
+    if (!celda) return;
+    st.texto = aplicarCelda(st.texto, celda).texto;
+    renderTexto();
+    st.tramo?.teclaDirecta();
+    destellar(id);
   }
 
   // Cámara sin ver la cara o en pausa: con pulsador cuenta como "sin puntero",
@@ -662,7 +730,15 @@ function iniciar(raiz) {
   el.layout.addEventListener('change', () => {
     config.layout = el.layout.value;
     guardarConfig(config);
-    celdas = celdasTablero(config.layout);
+    celdas = celdasBarrido(config.layout);
+    construirTablero();
+    limpiarProgreso();
+    nuevaSeleccion();
+    acomodarTablero();
+  });
+  el.etiquetas.addEventListener('change', () => {
+    config.etiquetasAcciones = el.etiquetas.value === 'icono' ? 'icono' : 'nombre';
+    guardarConfig(config);
     construirTablero();
     limpiarProgreso();
     nuevaSeleccion();
@@ -743,6 +819,7 @@ function iniciar(raiz) {
     el.avisoEmpezar.classList.remove('is-alerta');
     el.config.hidden = true;
     el.modalCamara.hidden = true;
+    el.modalApariencia.hidden = true;
     st.jugando = true;
     if (!st.iniciado) {
       st.iniciado = true;
@@ -873,6 +950,10 @@ function iniciar(raiz) {
     }
     if (ev.repeat) return;
     // Esc cierra primero el modal secundario que esté abierto.
+    if (ev.key === 'Escape' && !el.modalApariencia.hidden) {
+      apariencia.cerrar();
+      return;
+    }
     if (ev.key === 'Escape' && !el.modalResumen.hidden) {
       el.modalResumen.hidden = true;
       return;
@@ -889,6 +970,14 @@ function iniciar(raiz) {
       ev.preventDefault();
       recentrar();
       return;
+    }
+    if (st.jugando) {
+      const directa = accionDeTeclaDirecta(ev);
+      if (directa && !esCampoDeTexto(ev.target)) {
+        ev.preventDefault();
+        escribirDirecto(directa === 'borrar' ? ID_BORRAR : ID_LIMPIAR);
+        return;
+      }
     }
     if (!st.jugando || config.seleccion !== 'pulsador') return;
     if (TECLAS_PULSADOR.includes(ev.key.toLowerCase())) {
