@@ -128,6 +128,85 @@ describe('salir de un grupo mal elegido', () => {
   });
 });
 
+describe('después de confirmar una celda', () => {
+  const sinVolver = (patron, vueltas = 2) =>
+    crearMotor({ arbol: construirArbol(patron, GRILLA), vueltas, volverAlInicio: false });
+
+  it('por defecto vuelve al inicio', () => {
+    const m = motor('horizontal', 2);
+    m.avanzar(); // fila 2
+    m.seleccionar();
+    m.avanzar(); // e
+    expect(m.seleccionar()).toEqual({ tipo: 'celda', id: 'e' });
+    expect(m.estado().nivel).toBe(0);
+    expect(m.estado().opcion).toEqual(['a', 'b', 'c']);
+  });
+
+  it('celda a celda: sigue parado en la celda elegida', () => {
+    const m = sinVolver('celda');
+    m.avanzar();
+    m.avanzar(); // c
+    expect(m.seleccionar()).toEqual({ tipo: 'celda', id: 'c' });
+    expect(m.estado().opcion).toEqual(['c']);
+    expect(m.seleccionar()).toEqual({ tipo: 'celda', id: 'c' }); // letra repetida
+    m.avanzar();
+    expect(m.estado().opcion).toEqual(['d']);
+  });
+
+  it('horizontal: se queda en la fila, sobre la celda elegida', () => {
+    const m = sinVolver('horizontal');
+    m.avanzar(); // fila 2
+    m.seleccionar();
+    m.avanzar(); // e
+    expect(m.seleccionar()).toEqual({ tipo: 'celda', id: 'e' });
+    expect(m.estado().nivel).toBe(1);
+    expect(m.estado().grupo).toEqual(['d', 'e', 'f']);
+    expect(m.estado().opcion).toEqual(['e']);
+    m.avanzar();
+    expect(m.estado().opcion).toEqual(['f']);
+  });
+
+  it('vertical: se queda en la columna, sobre la celda elegida', () => {
+    const m = sinVolver('vertical');
+    m.avanzar(); // columna 2
+    m.seleccionar();
+    m.avanzar(); // e
+    expect(m.seleccionar()).toEqual({ tipo: 'celda', id: 'e' });
+    expect(m.estado().grupo).toEqual(['b', 'e']);
+    expect(m.estado().opcion).toEqual(['e']);
+  });
+
+  it('binario: se queda en el último par, sobre la celda elegida', () => {
+    const m = sinVolver('binario');
+    let res = m.seleccionar();
+    while (res.tipo !== 'celda') res = m.seleccionar();
+    const id = res.id;
+    expect(m.estado().nivel).toBeGreaterThan(0);
+    expect(m.estado().opcion).toEqual([id]);
+  });
+
+  it('si no se elige nada más, el grupo se recorre sus vueltas completas y recién después sube', () => {
+    const m = sinVolver('horizontal', 1);
+    m.seleccionar(); // fila 1
+    m.avanzar(); // b
+    m.seleccionar(); // confirma b, sigue en la fila
+    expect(m.avanzar().tipo).toBe('mueve'); // c
+    expect(m.avanzar().tipo).toBe('sube'); // fin de la única vuelta
+    expect(m.estado().nivel).toBe(0);
+    expect(m.estado().opcion).toEqual(['a', 'b', 'c']);
+  });
+
+  it('confirmar una celda renueva las vueltas del grupo', () => {
+    const m = sinVolver('horizontal', 2);
+    m.seleccionar(); // fila 1: a b c
+    for (let i = 0; i < 3; i += 1) m.avanzar(); // una vuelta completa, de nuevo en a
+    m.seleccionar(); // confirma a: las vueltas arrancan de cero
+    const tipos = [];
+    for (let i = 0; i < 6; i += 1) tipos.push(m.avanzar().tipo);
+    expect(tipos).toEqual(['mueve', 'mueve', 'mueve', 'mueve', 'mueve', 'sube']);
+  });
+});
+
 describe('robustez', () => {
   it('rechaza un árbol sin opciones', () => {
     expect(() => crearMotor({ arbol: { celdas: [], hijos: [] } })).toThrow();

@@ -34,7 +34,7 @@ export const VUELTAS_MAX = 5;
 
 /**
  * @typedef {{objetivo:string, metodo:string, patron:string, conRetroceso:boolean,
- *   intervaloMs:number, vueltas:number, layout:string, reproduccion:string,
+ *   intervaloMs:number, vueltas:number, volverAlInicio:boolean, layout:string, reproduccion:string,
  *   teclas:Record<string,string>, vozNombre:string|null, velocidadVoz:number,
  *   etiquetasAcciones:string, toque:boolean|null, toqueMantenerMs:number,
  *   toqueEsperaMs:number}} Config
@@ -48,6 +48,7 @@ export const CONFIG_INICIAL = {
   conRetroceso: false, // solo en dirigido: suma el evento Retroceder
   intervaloMs: 1500, // solo en automático
   vueltas: 2, // veces que se recorre un grupo antes de volver al nivel de arriba
+  volverAlInicio: true, // al confirmar una celda: true = vuelve al inicio, false = sigue desde ahí
   layout: 'abc', // 'abc' | 'qwerty'
   etiquetasAcciones: 'nombre', // 'nombre' (la palabra) | 'icono' (borrar y limpiar)
   reproduccion: 'auto', // 'auto' (al completar la palabra) | 'tecla' (evento Reproducir)
@@ -93,6 +94,7 @@ export function validarConfig(c) {
   if (Number.isInteger(c.vueltas) && c.vueltas >= VUELTAS_MIN && c.vueltas <= VUELTAS_MAX) {
     salida.vueltas = c.vueltas;
   }
+  if (typeof c.volverAlInicio === 'boolean') salida.volverAlInicio = c.volverAlInicio;
   if (DISPOSICIONES.includes(c.layout)) salida.layout = c.layout;
   if (ETIQUETAS_ACCIONES.includes(c.etiquetasAcciones)) {
     salida.etiquetasAcciones = c.etiquetasAcciones;

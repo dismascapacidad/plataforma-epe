@@ -77,6 +77,7 @@ function iniciar(raiz) {
     velocidad: q('[data-bar-velocidad]'),
     velocidadOut: q('[data-bar-velocidad-out]'),
     vueltas: q('[data-bar-vueltas]'),
+    volverInicio: q('[data-bar-volver-inicio]'),
     eventos: q('[data-bar-eventos]'),
     avisoTeclas: q('[data-bar-aviso-teclas]'),
     btnDispositivo: q('[data-configurar-dispositivo]'),
@@ -242,6 +243,7 @@ function iniciar(raiz) {
     st.motor = crearMotor({
       arbol: construirArbol(config.patron, posicionesDeEscaneo(st.posiciones)),
       vueltas: config.vueltas,
+      volverAlInicio: config.volverAlInicio,
     });
     resaltar();
     reiniciarTimer();
@@ -544,6 +546,7 @@ function iniciar(raiz) {
     el.retroceso.checked = config.conRetroceso;
     el.velocidad.value = String(intervaloASlider(config.intervaloMs));
     el.vueltas.value = String(config.vueltas);
+    el.volverInicio.checked = config.volverAlInicio;
     el.layout.value = config.layout;
     el.etiquetas.value = config.etiquetasAcciones;
     el.vozVel.value = String(config.velocidadVoz);
@@ -728,6 +731,11 @@ function iniciar(raiz) {
   });
   el.vueltas.addEventListener('change', () => {
     config.vueltas = Number(el.vueltas.value);
+    guardarConfig(config);
+    reconstruirMotor();
+  });
+  el.volverInicio.addEventListener('change', () => {
+    config.volverAlInicio = el.volverInicio.checked;
     guardarConfig(config);
     reconstruirMotor();
   });
