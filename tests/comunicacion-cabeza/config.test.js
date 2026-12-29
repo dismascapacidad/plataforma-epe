@@ -120,3 +120,54 @@ describe('zona de descanso', () => {
     expect(cargarConfig(s)).toMatchObject({ descanso: true, descansoTam: 'mediana' });
   });
 });
+
+describe('apariencia (tamaño de letra, contraste e íconos)', () => {
+  it('por defecto es la de siempre', () => {
+    const c = cargarConfig(falso());
+    expect(c).toMatchObject({
+      etiquetasAcciones: 'nombre',
+      tamanoLetra: 'auto',
+      contraste: false,
+      colorLetra: '#ffff00',
+    });
+  });
+
+  it('se guarda y se vuelve a leer', () => {
+    const s = falso();
+    guardarConfig(
+      {
+        ...CONFIG_INICIAL,
+        etiquetasAcciones: 'icono',
+        tamanoLetra: 'muygrande',
+        contraste: true,
+        colorLetra: '#33ccff',
+      },
+      s,
+    );
+    expect(cargarConfig(s)).toMatchObject({
+      etiquetasAcciones: 'icono',
+      tamanoLetra: 'muygrande',
+      contraste: true,
+      colorLetra: '#33ccff',
+    });
+  });
+
+  it('los valores inválidos vuelven al de fábrica sin tocar el resto', () => {
+    const s = falso();
+    s.setItem(
+      'epe-comunicacion-cabeza',
+      JSON.stringify({ tamanoLetra: 'gigante', colorLetra: 'red', layout: 'qwerty' }),
+    );
+    expect(cargarConfig(s)).toMatchObject({
+      tamanoLetra: 'auto',
+      colorLetra: '#ffff00',
+      layout: 'qwerty',
+    });
+  });
+
+  it('lo leído solo trae opciones conocidas (nada de texto ajeno)', () => {
+    const s = falso();
+    guardarConfig({ ...CONFIG_INICIAL, texto: 'SECRETO' }, s);
+    expect(JSON.stringify(cargarConfig(s))).not.toContain('SECRETO');
+  });
+});

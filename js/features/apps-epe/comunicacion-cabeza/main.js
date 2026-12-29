@@ -13,6 +13,7 @@
  * seleccion, metricas.
  */
 import { medirBarrido, celdasBarrido } from '../_comun/tablero.js';
+import { ICONOS, crearApariencia, crearIcono } from '../_comun/apariencia.js';
 import { aplicarCelda, textoParaHablar } from './texto.js';
 import { ordenarVoces, elegirVoz } from '../_comun/voz.js';
 import { crearSeleccion } from './seleccion.js';
@@ -74,6 +75,16 @@ function iniciar(raiz) {
     descansoWrap: q('[data-cc-descanso-wrap]'),
     descanso: q('[data-cc-descanso]'),
     descansoTam: q('[data-cc-descanso-tam]'),
+    abrirApariencia: q('[data-cc-abrir-apariencia]'),
+    modalApariencia: q('[data-cc-modal-apariencia]'),
+    cerrarApariencia: q('[data-cc-cerrar-apariencia]'),
+    etiquetas: q('[data-cc-etiquetas]'),
+    tamanoLetra: q('[data-cc-tamano-letra]'),
+    contraste: q('[data-cc-contraste]'),
+    contrasteOpciones: q('[data-cc-contraste-opciones]'),
+    colorLetra: q('[data-cc-color-letra]'),
+    contrasteInfo: q('[data-cc-contraste-info]'),
+    previa: q('[data-cc-previa]'),
     resumen: q('[data-cc-resumen]'),
     copiarResumen: q('[data-cc-copiar-resumen]'),
     trackyHost: q('[data-cc-tracky-host]'),
@@ -129,6 +140,9 @@ function iniciar(raiz) {
     el.descansoTam.value = config.descansoTam;
     el.vel.value = String(config.velocidad);
     el.ocultar.checked = config.ocultarVista;
+    el.etiquetas.value = config.etiquetasAcciones;
+    apariencia.mostrarConfig();
+    apariencia.aplicar();
     actualizarEtiquetasConfig();
   }
 
@@ -144,6 +158,28 @@ function iniciar(raiz) {
     el.celdaOut.textContent = `${config.celdaMin} px`;
     el.velOut.textContent = `${coma(config.velocidad)}×`;
   }
+
+  // ── Apariencia: tamaño de la letra, contraste e íconos ───────────────────
+  // El modal, el ajuste de las letras y los íconos son los mismos que usa
+  // Barrido (ver _comun/apariencia.js).
+  const apariencia = crearApariencia({
+    config,
+    guardar: () => guardarConfig(config),
+    grilla: el.grilla,
+    celdas: () => celdaEls,
+    el: {
+      modal: el.modalApariencia,
+      abrir: el.abrirApariencia,
+      cerrar: el.cerrarApariencia,
+      tamano: el.tamanoLetra,
+      contraste: el.contraste,
+      opciones: el.contrasteOpciones,
+      color: el.colorLetra,
+      info: el.contrasteInfo,
+      previa: el.previa,
+    },
+    coma,
+  });
 
   // ── Tablero ────────────────────────────────────────────────────────
   /** Tamaño de la zona de descanso en uso, o null (solo existe en dwell). */
@@ -176,6 +212,10 @@ function iniciar(raiz) {
         t.setAttribute('aria-live', 'polite');
         d.appendChild(t);
         el.texto = t;
+      } else if (config.etiquetasAcciones === 'icono' && ICONOS[c.id]) {
+        d.setAttribute('role', 'img');
+        d.setAttribute('aria-label', c.etiqueta);
+        d.appendChild(crearIcono(c.id));
       } else {
         const s = document.createElement('span');
         s.textContent = c.etiqueta;
@@ -211,6 +251,7 @@ function iniciar(raiz) {
     }
     el.grilla.style.gridTemplateColumns = `repeat(${info.cols}, minmax(0, 1fr))`;
     el.grilla.style.gridTemplateRows = `repeat(${info.filas}, minmax(0, 1fr))`;
+    apariencia.ajustarLetras();
     const lado = Math.min(info.celdaAncho, info.celdaAlto);
     el.celdaAviso.textContent = info.cumpleMinimo
       ? `En esta pantalla las celdas quedan de unos ${lado} px.`
@@ -679,6 +720,14 @@ function iniciar(raiz) {
     nuevaSeleccion();
     acomodarTablero();
   });
+  el.etiquetas.addEventListener('change', () => {
+    config.etiquetasAcciones = el.etiquetas.value === 'icono' ? 'icono' : 'nombre';
+    guardarConfig(config);
+    construirTablero();
+    limpiarProgreso();
+    nuevaSeleccion();
+    acomodarTablero();
+  });
   el.celda.addEventListener('input', () => {
     config.celdaMin = Number(el.celda.value);
     guardarConfig(config);
@@ -754,6 +803,7 @@ function iniciar(raiz) {
     el.avisoEmpezar.classList.remove('is-alerta');
     el.config.hidden = true;
     el.modalCamara.hidden = true;
+    el.modalApariencia.hidden = true;
     st.jugando = true;
     if (!st.iniciado) {
       st.iniciado = true;
@@ -884,6 +934,10 @@ function iniciar(raiz) {
     }
     if (ev.repeat) return;
     // Esc cierra primero el modal secundario que esté abierto.
+    if (ev.key === 'Escape' && !el.modalApariencia.hidden) {
+      apariencia.cerrar();
+      return;
+    }
     if (ev.key === 'Escape' && !el.modalResumen.hidden) {
       el.modalResumen.hidden = true;
       return;

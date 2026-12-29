@@ -1,0 +1,75 @@
+/* apariencia.css
+   Apariencia del tablero de escritura, compartida por Barrido y Comunicación con
+   seguimiento de cabeza: tamaño de la letra, modo contraste, íconos y vista
+   previa. Funciona con cualquier tablero cuyas casillas sean hijas directas de
+   la grilla y lleven `data-tipo` ('letra' | 'accion' | 'barra').
+   Lo hace posible js/features/apps-epe/_comun/apariencia.js. */
+
+/* ── Tamaño de la letra ──
+   Las LETRAS las mide apariencia.js (ajustarLetras): el tamaño sale de una
+   fracción del alto de SU casilla y se ajusta lo justo para que ninguna se
+   recorte (ver _comun/ajuste-letra.js). Cambia la letra, nunca la casilla.
+   Las PALABRAS (espacio, borrar, limpiar) usan unidades de contenedor: la
+   casilla es su propio contenedor (container-type: size) y el texto se mide
+   contra ella, sin pasar nunca el ancho. 'auto' no tiene atributo y usa las
+   reglas propias de cada app. */
+[data-letra] > [data-tipo] {
+  container-type: size;
+}
+[data-letra='chica'] > [data-tipo='accion'] > span {
+  font-size: min(12cqmin, 14cqw);
+}
+[data-letra='mediana'] > [data-tipo='accion'] > span {
+  font-size: min(16cqmin, 14cqw);
+}
+[data-letra='grande'] > [data-tipo='accion'] > span {
+  font-size: min(20cqmin, 14cqw);
+}
+[data-letra='muygrande'] > [data-tipo='accion'] > span {
+  font-size: min(24cqmin, 14cqw);
+}
+
+/* ── Modo contraste ──
+   Letra del color elegido sobre el fondo de máximo contraste (negro o blanco,
+   ver _comun/contraste.js). Los colores llegan por variables CSS ya validadas
+   (#rrggbb). Lo que cada app resalta (grupo, opción, puntero) lo define ella;
+   acá queda la casilla común y el destello al elegir, que invierte los colores. */
+[data-contraste='si'] {
+  background: var(--ap-fondo);
+}
+[data-contraste='si'] > [data-tipo] {
+  color: var(--ap-letra);
+  background: var(--ap-fondo);
+  border-color: var(--ap-letra);
+}
+[data-contraste='si'] > [data-tipo].is-elegida {
+  color: var(--ap-fondo);
+  background: var(--ap-letra);
+  border-color: var(--ap-letra);
+  box-shadow:
+    0 0 0 3px var(--ap-fondo),
+    0 0 0 6px var(--ap-letra);
+}
+
+/* Vista previa en el modal de tamaño y contraste. */
+.epe-ap-previa {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  height: 92px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+}
+
+/* Íconos de borrar y limpiar (opción «Con íconos»). */
+.epe-icono-tablero {
+  width: 48%;
+  height: 48%;
+  max-width: 56px;
+  max-height: 56px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

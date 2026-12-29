@@ -515,3 +515,28 @@
   background: var(--shell-bg-2);
   user-select: none;
 }
+
+/* Modal de tamaño de la letra y contraste: angosto. */
+.epe-cc-modal-chico {
+  width: min(460px, 96vw);
+}
+
+/* Modo contraste (colores en css/features/apps-epe/apariencia.css): la casilla bajo
+   el puntero se marca con un marco grueso del color de la letra, y el progreso de
+   permanencia se rellena con ese mismo color. El destello al elegir invierte los
+   colores (regla común). */
+[data-contraste='si'] > .epe-cc-celda.is-bajo-puntero {
+  background: var(--ap-fondo);
+  border-color: var(--ap-letra);
+  box-shadow: inset 0 0 0 4px var(--ap-letra);
+}
+[data-contraste='si'] > .epe-cc-celda::before {
+  background: color-mix(in srgb, var(--ap-letra) 45%, transparent);
+}
+.epe-cc-modal-chico,
+.epe-cc-modal-chico .epe-cc-inline label {
+  font-size: 12.5px;
+}
+.epe-cc-modal-chico label {
+  color: var(--text-dim);
+}
