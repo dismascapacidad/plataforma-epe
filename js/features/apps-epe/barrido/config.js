@@ -7,6 +7,7 @@
  * las palabras propias: pueden terminar con datos de una persona real.
  */
 import { PATRONES } from './patrones.js';
+import { normalizarColor } from '../_comun/contraste.js';
 import { IDS_EVENTO, METODOS, TECLAS_POR_DEFECTO, validarTecla } from './eventos.js';
 import {
   ESPERA_OPCIONES_MS,
@@ -26,6 +27,16 @@ export const DISPOSICIONES = ['abc', 'qwerty'];
 /** Cómo se rotulan «borrar» y «limpiar» en el tablero. */
 export const ETIQUETAS_ACCIONES = ['nombre', 'icono'];
 
+/** Tamaños de letra del tablero. 'auto' es el de siempre; los demás son fijos. */
+export const TAMANOS_LETRA = ['auto', 'chica', 'mediana', 'grande', 'muygrande'];
+export const NOMBRES_TAMANO_LETRA = {
+  auto: 'Automático',
+  chica: 'Pequeña (45 % del alto)',
+  mediana: 'Mediana (60 % del alto)',
+  grande: 'Grande (75 % del alto)',
+  muygrande: 'Muy grande (90 % del alto)',
+};
+
 /** Rango del intervalo del barrido automático (ms entre una opción y la siguiente). */
 export const INTERVALO_MIN_MS = 400;
 export const INTERVALO_MAX_MS = 3000;
@@ -34,7 +45,8 @@ export const VUELTAS_MAX = 5;
 
 /**
  * @typedef {{objetivo:string, metodo:string, patron:string, conRetroceso:boolean,
- *   intervaloMs:number, vueltas:number, layout:string, reproduccion:string,
+ *   intervaloMs:number, vueltas:number, volverAlInicio:boolean, layout:string, tamanoLetra:string, contraste:boolean,
+ *   colorLetra:string, reproduccion:string,
  *   teclas:Record<string,string>, vozNombre:string|null, velocidadVoz:number,
  *   etiquetasAcciones:string, toque:boolean|null, toqueMantenerMs:number,
  *   toqueEsperaMs:number}} Config
@@ -48,8 +60,12 @@ export const CONFIG_INICIAL = {
   conRetroceso: false, // solo en dirigido: suma el evento Retroceder
   intervaloMs: 1500, // solo en automático
   vueltas: 2, // veces que se recorre un grupo antes de volver al nivel de arriba
+  volverAlInicio: true, // al confirmar una celda: true = vuelve al inicio, false = sigue desde ahí
   layout: 'abc', // 'abc' | 'qwerty'
   etiquetasAcciones: 'nombre', // 'nombre' (la palabra) | 'icono' (borrar y limpiar)
+  tamanoLetra: 'auto', // ver TAMANOS_LETRA: cambia la letra, nunca el tamaño de las casillas
+  contraste: false, // true: letra de un color elegido sobre el fondo de máximo contraste
+  colorLetra: '#ffff00', // solo con contraste: `#rrggbb` (el fondo sale de acá)
   reproduccion: 'auto', // 'auto' (al completar la palabra) | 'tecla' (evento Reproducir)
   teclas: { ...TECLAS_POR_DEFECTO },
   vozNombre: null,
@@ -93,7 +109,11 @@ export function validarConfig(c) {
   if (Number.isInteger(c.vueltas) && c.vueltas >= VUELTAS_MIN && c.vueltas <= VUELTAS_MAX) {
     salida.vueltas = c.vueltas;
   }
+  if (typeof c.volverAlInicio === 'boolean') salida.volverAlInicio = c.volverAlInicio;
   if (DISPOSICIONES.includes(c.layout)) salida.layout = c.layout;
+  if (TAMANOS_LETRA.includes(c.tamanoLetra)) salida.tamanoLetra = c.tamanoLetra;
+  if (typeof c.contraste === 'boolean') salida.contraste = c.contraste;
+  salida.colorLetra = normalizarColor(c.colorLetra) ?? CONFIG_INICIAL.colorLetra;
   if (ETIQUETAS_ACCIONES.includes(c.etiquetasAcciones)) {
     salida.etiquetasAcciones = c.etiquetasAcciones;
   }

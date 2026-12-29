@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Barrido — Apps EpE</title>
+    <title>Comunicación - Barrido — Apps EpE</title>
     <link rel="icon" href="../assets/img/logo-epe.png" />
 
     <script src="../js/core/theme-boot.js"></script>
@@ -66,7 +66,7 @@
            "Empezar" la cierra; con la práctica iniciada, Esc la vuelve a abrir. ── -->
       <div class="epe-barrido-modal-overlay" data-bar-config>
         <div class="epe-barrido-modal" role="dialog" aria-modal="true" aria-labelledby="bar-titulo">
-          <h1 id="bar-titulo">Barrido</h1>
+          <h1 id="bar-titulo">Comunicación - Barrido</h1>
           <p class="epe-barrido-intro">
             Practicá cómo se elige en un tablero cuando no se puede señalar directamente: el foco recorre las
             opciones y la persona confirma con un evento de entrada. Esc (o el botón Configuración) reabre esta pantalla.
@@ -140,6 +140,10 @@
                   <option value="5">5</option>
                 </select>
               </div>
+              <label class="epe-barrido-check">
+                <input type="checkbox" data-bar-volver-inicio />
+                Volver al inicio luego de confirmar
+              </label>
             </div>
           </div>
 
@@ -206,6 +210,7 @@
               <input type="range" id="bar-voz-vel" data-bar-voz-vel min="0.6" max="1.4" step="0.1" />
               <div class="epe-barrido-fila-botones">
                 <button class="epe-btn-ghost epe-btn-sm" type="button" data-bar-probar-voz>Probar voz</button>
+                <button class="epe-btn-ghost epe-btn-sm" type="button" data-bar-abrir-apariencia>Tamaño y contraste…</button>
               </div>
               <p class="epe-barrido-aviso" data-bar-voz-aviso></p>
             </div>
@@ -238,6 +243,36 @@
           <div class="epe-juego-pie">
             <span></span>
             <button class="epe-btn-ghost" type="button" data-bar-cerrar-palabras>Listo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Modal secundario: tamaño de la letra y modo contraste. ── -->
+      <div class="epe-barrido-modal-overlay epe-barrido-modal-2" data-bar-modal-apariencia hidden>
+        <div class="epe-barrido-modal epe-barrido-modal-chico" role="dialog" aria-modal="true" aria-labelledby="bar-ap-titulo">
+          <h1 id="bar-ap-titulo">Tamaño de la letra y contraste</h1>
+          <div class="epe-barrido-inline">
+            <label for="bar-tamano-letra">Tamaño de la letra</label>
+            <select id="bar-tamano-letra" data-bar-tamano-letra></select>
+          </div>
+          <p class="epe-barrido-nota">Cambia la letra; las casillas mantienen su tamaño.</p>
+          <label class="epe-barrido-check">
+            <input type="checkbox" data-bar-contraste />
+            Modo contraste
+          </label>
+          <div class="epe-barrido-inline" data-bar-contraste-opciones>
+            <label for="bar-color-letra">Color de la letra</label>
+            <input type="color" id="bar-color-letra" data-bar-color-letra />
+          </div>
+          <p class="epe-barrido-nota" data-bar-contraste-info role="status" aria-live="polite"></p>
+          <div class="epe-barrido-previa" data-bar-previa aria-hidden="true">
+            <div class="epe-barrido-celda" data-tipo="letra"><span>A</span></div>
+            <div class="epe-barrido-celda is-resaltada" data-tipo="letra"><span>B</span></div>
+            <div class="epe-barrido-celda" data-tipo="accion"><span>borrar</span></div>
+          </div>
+          <div class="epe-juego-pie">
+            <span></span>
+            <button class="epe-btn-ghost" type="button" data-bar-cerrar-apariencia>Listo</button>
           </div>
         </div>
       </div>

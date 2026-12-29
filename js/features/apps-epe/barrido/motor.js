@@ -7,7 +7,8 @@
  *   - retroceder():   pasa a la opción anterior del mismo nivel (nunca cambia
  *                     de nivel).
  *   - seleccionar():  si la opción resaltada es un grupo, entra en él; si es
- *                     una celda, la devuelve y el recorrido vuelve al inicio.
+ *                     una celda, la devuelve y el recorrido vuelve al inicio
+ *                     (o, con `volverAlInicio: false`, sigue desde ahí).
  *
  * El motor no sabe si el avance es automático o dirigido: en automático
  * alguien (un temporizador) llama a avanzar(); en dirigido lo llama el evento
@@ -17,6 +18,13 @@
  * se abandona dejando que el recorrido lo complete `vueltas` veces; después se
  * vuelve solo al nivel de arriba, parado en el grupo que se acaba de dejar.
  * En el primer nivel no hay a dónde subir: el recorrido simplemente da la vuelta.
+ *
+ * Después de confirmar una celda hay dos maneras de seguir (en los sistemas de
+ * comunicación se llama reiniciar el barrido o barrer desde la última
+ * selección): volver al inicio, o quedarse en el mismo grupo parado en la
+ * celda recién elegida, útil para letras repetidas o vecinas. En ese segundo
+ * caso el grupo conserva sus `vueltas` completas, así que si no se elige nada
+ * más el recorrido sube solo.
  */
 
 /** @typedef {import('./patrones.js').Nodo} Nodo */
@@ -31,11 +39,13 @@
  */
 
 /**
- * @param {{arbol: Nodo, vueltas?: number}} op
+ * @param {{arbol: Nodo, vueltas?: number, volverAlInicio?: boolean}} op
  *   `vueltas`: cuántas veces se recorre un grupo (a partir del segundo nivel)
  *   antes de volver al nivel de arriba. Mínimo 1.
+ *   `volverAlInicio`: tras confirmar una celda, vuelve al primer nivel (por
+ *   defecto) o sigue en el mismo grupo, sobre la celda elegida.
  */
-export function crearMotor({ arbol, vueltas = 2 }) {
+export function crearMotor({ arbol, vueltas = 2, volverAlInicio = true }) {
   if (!arbol || !arbol.hijos || arbol.hijos.length === 0) {
     throw new Error('crearMotor: el árbol no tiene opciones');
   }
@@ -85,7 +95,8 @@ export function crearMotor({ arbol, vueltas = 2 }) {
       return { tipo: 'nivel' };
     }
     const id = elegido.celdas[0];
-    reiniciar();
+    if (volverAlInicio) reiniciar();
+    else nivel.pasadas = 0; // sigue en el mismo grupo, parado en la celda elegida
     return { tipo: 'celda', id };
   }
 

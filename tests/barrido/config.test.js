@@ -29,6 +29,7 @@ describe('validar configuración', () => {
       conRetroceso: true,
       intervaloMs: 900,
       vueltas: 3,
+      volverAlInicio: false,
       layout: 'qwerty',
       reproduccion: 'tecla',
       vozNombre: 'Microsoft Elena',
@@ -41,11 +42,29 @@ describe('validar configuración', () => {
       conRetroceso: true,
       intervaloMs: 900,
       vueltas: 3,
+      volverAlInicio: false,
       layout: 'qwerty',
       reproduccion: 'tecla',
       vozNombre: 'Microsoft Elena',
       velocidadVoz: 1.2,
     });
+  });
+  it('tamaño de letra y contraste: valores por defecto y validación', () => {
+    expect(CONFIG_INICIAL).toMatchObject({ tamanoLetra: 'auto', contraste: false });
+    const ok = validarConfig({ tamanoLetra: 'grande', contraste: true, colorLetra: '#00FF00' });
+    expect(ok).toMatchObject({ tamanoLetra: 'grande', contraste: true, colorLetra: '#00ff00' });
+    const mal = validarConfig({ tamanoLetra: 'gigante', contraste: 'si', colorLetra: 'red; x:y' });
+    expect(mal).toMatchObject({
+      tamanoLetra: 'auto',
+      contraste: false,
+      colorLetra: CONFIG_INICIAL.colorLetra,
+    });
+  });
+  it('volver al inicio luego de confirmar: por defecto sí, y solo acepta true o false', () => {
+    expect(CONFIG_INICIAL.volverAlInicio).toBe(true);
+    expect(validarConfig({ volverAlInicio: 'no' }).volverAlInicio).toBe(true);
+    expect(validarConfig({ volverAlInicio: 0 }).volverAlInicio).toBe(true);
+    expect(validarConfig({ volverAlInicio: false }).volverAlInicio).toBe(false);
   });
   it('descarta lo inválido campo por campo', () => {
     const c = validarConfig({

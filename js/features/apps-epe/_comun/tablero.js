@@ -9,11 +9,17 @@
  *   [ Q ][ W ] ... [ P ]                       (QWERTY)
  *   [ A ][ S ] ... [ Ñ ]
  *       [ Z ] ... [ M ]
- *       [      barra espaciadora   ]
+ *       [  barra espaciadora   ][borrar]       (borrar redundante)
  *
  * La barra de escritura es una celda más: muestra lo escrito y, al
- * seleccionarla, lo dice en voz alta. Va primera en el orden de lectura, así
- * que es la primera que se recorre en cualquier patrón (ver patrones.js).
+ * seleccionarla, lo dice en voz alta.
+ *
+ * Una cosa es DÓNDE se dibuja cada celda y otra EN QUÉ ORDEN se recorre. Se
+ * dibuja la barra arriba (así se ve lo escrito), pero se recorre al final:
+ * primero las letras, después la barra espaciadora y el borrar de al lado, y
+ * por último la fila de arriba (barra, borrar, limpiar). Quien escribe llega
+ * antes a lo que más usa. `posicionesDeEscaneo` traduce las posiciones
+ * dibujadas a ese orden, y es lo que reciben los patrones (patrones.js).
  *
  * Cada celda trae su posición explícita (fila, columna y cuántas columnas
  * ocupa), que sirve para dibujar la grilla CSS y para que los patrones
@@ -31,6 +37,8 @@ export const ID_BARRA = 'a-barra';
 export const ID_BORRAR = 'a-borrar';
 export const ID_LIMPIAR = 'a-limpiar';
 export const ID_ESPACIO = 'a-espacio';
+/** Segundo borrar, al lado de la barra espaciadora: mismo efecto que ID_BORRAR (mismo `valor`). */
+export const ID_BORRAR_FINAL = 'a-borrar-final';
 
 /** Columnas de la plantilla QWERTY y desfase (en columnas) de cada fila de letras. */
 const COLS_QWERTY = 10;
@@ -50,7 +58,8 @@ const COLS_ABC_MIN = 4;
  */
 
 /**
- * Celdas del tablero, en orden de lectura: barra, borrar, limpiar, letras y espacio.
+ * Celdas del tablero, en orden de escaneo: letras, espacio, borrar de al lado,
+ * barra, borrar y limpiar.
  * @param {string} [layout] 'abc' | 'qwerty' (solo cambia el orden de las letras)
  * @returns {Celda[]}
  */
@@ -63,7 +72,26 @@ export function celdasBarrido(layout = 'abc') {
   if (!espacio || !borrar || !limpiar) throw new Error('celdasBarrido: faltan celdas base');
   /** @type {Celda} */
   const barra = { id: ID_BARRA, tipo: 'barra', valor: 'barra', etiqueta: '' };
-  return [barra, borrar, limpiar, ...letras, espacio];
+  // El segundo borrar es otra celda con otro id, pero la misma acción.
+  const borrarFinal = { ...borrar, id: ID_BORRAR_FINAL };
+  return [...letras, espacio, borrarFinal, barra, borrar, limpiar];
+}
+
+/**
+ * Las posiciones dibujadas, pasadas al orden en que se recorren: la fila de
+ * arriba (barra, borrar, limpiar) pasa a ser la última y las demás suben una.
+ * Las columnas no cambian, así que en el patrón vertical la barra, borrar y
+ * limpiar quedan al final de la columna donde se dibujan.
+ * @param {Posicion[]} posiciones
+ * @returns {{id:string, fila:number, col:number}[]}
+ */
+export function posicionesDeEscaneo(posiciones) {
+  const ultima = posiciones.reduce((m, p) => Math.max(m, p.fila), 1);
+  return posiciones.map((p) => ({
+    id: p.id,
+    fila: p.fila === 1 ? ultima : p.fila - 1,
+    col: p.col,
+  }));
 }
 
 /** Fila superior: barra + borrar + limpiar sobre `cols` columnas. */
@@ -85,7 +113,9 @@ function filaSuperior(cols) {
  */
 export function medirBarrido({ layout = 'abc', ancho, alto, celdaMin = 60, gap = 8 }) {
   const celdas = celdasBarrido(layout);
-  const teclas = celdas.slice(3); // todo menos barra, borrar y limpiar
+  // Todo lo que va en la grilla de teclas: letras, espacio y el segundo borrar
+  // (una casilla como las demás). Quedan afuera barra, borrar y limpiar.
+  const teclas = celdas.slice(0, -3);
   const medida = (cols, filas) => ({
     celdaAncho: Math.floor((ancho - gap * (cols - 1)) / cols),
     celdaAlto: Math.floor((alto - gap * (filas - 1)) / filas),
@@ -93,7 +123,7 @@ export function medirBarrido({ layout = 'abc', ancho, alto, celdaMin = 60, gap =
 
   if (layout === 'qwerty') {
     const cols = COLS_QWERTY;
-    const letras = teclas.slice(0, -1);
+    const letras = teclas.slice(0, -2);
     /** @type {Posicion[]} */
     const posiciones = filaSuperior(cols);
     FILAS_QWERTY.forEach((f, i) => {
@@ -101,15 +131,19 @@ export function medirBarrido({ layout = 'abc', ancho, alto, celdaMin = 60, gap =
         posiciones.push({ id: c.id, fila: 2 + i, col: 1 + f.desfase + k, cols: 1 });
       });
     });
-    // La barra espaciadora queda centrada debajo, del ancho de la última fila de letras.
+    // La barra espaciadora queda debajo, del ancho de la última fila de letras.
     const ultima = FILAS_QWERTY[FILAS_QWERTY.length - 1];
+    const anchoPie = { col: 1 + ultima.desfase, cols: ultima.hasta - ultima.desde };
+    const filaPie = 2 + FILAS_QWERTY.length;
+    posiciones.push({ id: ID_ESPACIO, fila: filaPie, ...anchoPie });
+    // El segundo borrar, al lado de la barra espaciadora y del tamaño de una letra.
     posiciones.push({
-      id: ID_ESPACIO,
-      fila: 2 + FILAS_QWERTY.length,
-      col: 1 + ultima.desfase,
-      cols: ultima.hasta - ultima.desde,
+      id: ID_BORRAR_FINAL,
+      fila: filaPie,
+      col: anchoPie.col + anchoPie.cols,
+      cols: 1,
     });
-    const filas = 2 + FILAS_QWERTY.length;
+    const filas = filaPie;
     const { celdaAncho, celdaAlto } = medida(cols, filas);
     const valido = celdaAncho > 0 && celdaAlto > 0;
     return {
@@ -140,7 +174,8 @@ export function medirBarrido({ layout = 'abc', ancho, alto, celdaMin = 60, gap =
     }
   }
   const cols = mejor ? mejor.cols : COLS_ABC_MIN;
-  const filas = mejor ? mejor.filas : 1 + Math.ceil(teclas.length / cols);
+  const filasTeclas = Math.ceil(teclas.length / cols);
+  const filas = mejor ? mejor.filas : filasTeclas + 1;
   /** @type {Posicion[]} */
   const posiciones = filaSuperior(cols);
   teclas.forEach((c, i) => {

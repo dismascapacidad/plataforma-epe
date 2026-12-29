@@ -20,6 +20,8 @@ export default [
       'js/features/apps-epe/_comun/tablero.js',
       'js/features/apps-epe/_comun/toque.js',
       'js/features/apps-epe/_comun/pantalla-completa.js',
+      'js/features/apps-epe/_comun/contraste.js',
+      'js/features/apps-epe/_comun/ajuste-letra.js',
       'js/features/apps-epe/_comun/pantalla-completa-ui.js',
       'js/features/apps-epe/barrido/objetivos.js',
       'js/features/apps-epe/barrido/main.js',
