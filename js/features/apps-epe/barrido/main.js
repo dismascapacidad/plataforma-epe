@@ -18,7 +18,16 @@
 import { aplicarCelda, textoParaHablar } from '../comunicacion-cabeza/texto.js';
 import { ordenarVoces, elegirVoz } from '../_comun/voz.js';
 import { crearVoz } from '../_comun/voz-web.js';
-import { cargarConfig, guardarConfig, INTERVALO_MIN_MS, INTERVALO_MAX_MS } from './config.js';
+import {
+  cargarConfig,
+  guardarConfig,
+  INTERVALO_MIN_MS,
+  INTERVALO_MAX_MS,
+  NOMBRES_TAMANO_LETRA,
+  TAMANOS_LETRA,
+} from './config.js';
+import { NEGRO, evaluarContraste, normalizarColor } from '../_comun/contraste.js';
+import { FRACCION_ALTO, ajustarLetra } from '../_comun/ajuste-letra.js';
 import { NOMBRES_PATRON, PATRONES, construirArbol } from './patrones.js';
 import { crearMotor } from './motor.js';
 import {
@@ -70,6 +79,15 @@ function iniciar(raiz) {
     palabra: q('[data-bar-palabra]'),
     reproduccion: q('[data-bar-reproduccion]'),
     abrirPalabras: q('[data-bar-abrir-palabras]'),
+    abrirApariencia: q('[data-bar-abrir-apariencia]'),
+    modalApariencia: q('[data-bar-modal-apariencia]'),
+    cerrarApariencia: q('[data-bar-cerrar-apariencia]'),
+    tamanoLetra: q('[data-bar-tamano-letra]'),
+    contraste: q('[data-bar-contraste]'),
+    contrasteOpciones: q('[data-bar-contraste-opciones]'),
+    colorLetra: q('[data-bar-color-letra]'),
+    contrasteInfo: q('[data-bar-contraste-info]'),
+    previa: q('[data-bar-previa]'),
     notaMetodo: q('[data-bar-nota-metodo]'),
     patron: q('[data-bar-patron]'),
     retrocesoWrap: q('[data-bar-retroceso-wrap]'),
@@ -235,6 +253,7 @@ function iniciar(raiz) {
       st.firma = firma;
       reconstruirMotor();
     }
+    ajustarLetras();
     if (el.texto) el.texto.scrollTop = el.texto.scrollHeight;
   }
 
@@ -550,6 +569,10 @@ function iniciar(raiz) {
     el.volverInicio.checked = config.volverAlInicio;
     el.layout.value = config.layout;
     el.etiquetas.value = config.etiquetasAcciones;
+    el.tamanoLetra.value = config.tamanoLetra;
+    el.contraste.checked = config.contraste;
+    el.colorLetra.value = config.colorLetra;
+    aplicarApariencia();
     el.vozVel.value = String(config.velocidadVoz);
     el.toqueMantener.value = String(config.toqueMantenerMs);
     el.toqueEspera.value = String(config.toqueEsperaMs);
@@ -783,6 +806,157 @@ function iniciar(raiz) {
     });
   });
 
+  // ── Tamaño de la letra y contraste ───────────────────────────────────────
+  TAMANOS_LETRA.forEach((t) => {
+    const o = document.createElement('option');
+    o.value = t;
+    o.textContent = NOMBRES_TAMANO_LETRA[t];
+    el.tamanoLetra.appendChild(o);
+  });
+
+  /**
+   * Pinta el tamaño y el contraste en un nodo (el tablero o la vista previa).
+   * Los colores van por variables CSS y salen de `evaluarContraste`, que solo
+   * acepta `#rrggbb`: nunca se arma texto de estilo con lo que llega de afuera.
+   * @param {HTMLElement} nodo
+   */
+  function pintarApariencia(nodo) {
+    if (config.tamanoLetra === 'auto') nodo.removeAttribute('data-letra');
+    else nodo.setAttribute('data-letra', config.tamanoLetra);
+    const ev = config.contraste ? evaluarContraste(config.colorLetra) : null;
+    if (ev) {
+      nodo.setAttribute('data-contraste', 'si');
+      nodo.style.setProperty('--bar-letra', ev.letra);
+      nodo.style.setProperty('--bar-fondo', ev.fondo);
+    } else {
+      nodo.removeAttribute('data-contraste');
+      nodo.style.removeProperty('--bar-letra');
+      nodo.style.removeProperty('--bar-fondo');
+    }
+    return ev;
+  }
+
+  // Medidas de la tinta de cada letra, con la fuente real (en em). Se miden una
+  // vez por fuente y letra; si la fuente web todavía no cargó, se vuelven a
+  // medir cuando termina (ver document.fonts.ready más abajo).
+  const medidasLetra = new Map();
+  let lienzo = null;
+
+  /** @param {string} fuente valor de `font` (peso, tamaño y familia) */
+  function medirLetra(fuente, letra) {
+    const clave = `${fuente}|${letra}`;
+    const guardada = medidasLetra.get(clave);
+    if (guardada) return guardada;
+    lienzo = lienzo || document.createElement('canvas').getContext('2d');
+    if (!lienzo) return null;
+    lienzo.font = fuente;
+    const t = lienzo.measureText(letra);
+    const base = lienzo.measureText('H');
+    const E = 100; // se mide a 100 px y se pasa a em
+    const m = {
+      glifo: {
+        izq: t.actualBoundingBoxLeft / E,
+        der: t.actualBoundingBoxRight / E,
+        asc: t.actualBoundingBoxAscent / E,
+        desc: t.actualBoundingBoxDescent / E,
+        adv: t.width / E,
+      },
+      capEm: base.actualBoundingBoxAscent / E,
+      linea: {
+        asc: (base.fontBoundingBoxAscent ?? 0) / E,
+        desc: (base.fontBoundingBoxDescent ?? 0) / E,
+      },
+    };
+    medidasLetra.set(clave, m);
+    return m;
+  }
+
+  /**
+   * Tamaño de las letras como fracción del alto de su casilla, ajustado para
+   * que ninguna se recorte. Con tamaño «Automático» no hace nada (lo resuelve
+   * el CSS). Se llama al cambiar el tamaño y cada vez que cambian las casillas.
+   */
+  function ajustarLetras() {
+    const fraccion = FRACCION_ALTO[config.tamanoLetra];
+    celdaEls.forEach((d) => {
+      if (d.dataset.tipo !== 'letra') return;
+      const span = /** @type {HTMLElement|null} */ (d.firstElementChild);
+      if (!span) return;
+      span.style.fontSize = '';
+      span.style.transform = '';
+      if (!fraccion) return;
+      const familia = getComputedStyle(span).fontFamily;
+      const m = medirLetra(`700 100px ${familia}`, span.textContent || '');
+      // La fracción se mide contra la casilla entera; el ajuste anti-recorte, contra lo libre dentro del borde.
+      const ancho = d.offsetWidth;
+      const alto = d.offsetHeight;
+      if (!m || !m.capEm || !ancho || !alto) return;
+      const r = ajustarLetra({
+        anchoUtil: d.clientWidth,
+        altoUtil: d.clientHeight,
+        ancho,
+        alto,
+        fraccion,
+        capEm: m.capEm,
+        glifo: m.glifo,
+        linea: m.linea,
+      });
+      span.style.fontSize = `${r.tamano}px`;
+      if (r.escala < 1) {
+        span.style.transform = `translate(${r.dx}px, ${r.dy}px) scale(${r.escala})`;
+      }
+    });
+  }
+  document.fonts?.ready.then(() => {
+    medidasLetra.clear();
+    ajustarLetras();
+  });
+
+  function aplicarApariencia() {
+    const ev = pintarApariencia(el.grilla);
+    ajustarLetras();
+    pintarApariencia(el.previa);
+    el.contrasteOpciones.hidden = !config.contraste;
+    if (!ev) {
+      el.contrasteInfo.textContent = 'Sin modo contraste se usan los colores de la plataforma.';
+      return;
+    }
+    const fondo = ev.fondo === NEGRO ? 'negro' : 'blanco';
+    const nivel =
+      ev.nivel === 'AAA'
+        ? 'cumple AAA (lectura muy cómoda)'
+        : 'cumple AA; con un color más claro o más oscuro llega a AAA';
+    el.contrasteInfo.textContent = `Fondo ${fondo}. Contraste ${coma(ev.razon)}:1, ${nivel}.`;
+  }
+
+  function abrirApariencia() {
+    el.modalApariencia.hidden = false;
+    el.tamanoLetra.focus();
+  }
+  function cerrarApariencia() {
+    el.modalApariencia.hidden = true;
+  }
+  el.abrirApariencia.addEventListener('click', abrirApariencia);
+  el.cerrarApariencia.addEventListener('click', cerrarApariencia);
+  el.tamanoLetra.addEventListener('change', () => {
+    if (!TAMANOS_LETRA.includes(el.tamanoLetra.value)) return;
+    config.tamanoLetra = el.tamanoLetra.value;
+    guardarConfig(config);
+    aplicarApariencia();
+  });
+  el.contraste.addEventListener('change', () => {
+    config.contraste = el.contraste.checked;
+    guardarConfig(config);
+    aplicarApariencia();
+  });
+  el.colorLetra.addEventListener('input', () => {
+    const c = normalizarColor(el.colorLetra.value);
+    if (!c) return;
+    config.colorLetra = c;
+    guardarConfig(config);
+    aplicarApariencia();
+  });
+
   // ── Palabras propias ────────────────────────────────────────────────────
   function abrirPalabras() {
     el.palabraAviso.textContent = '';
@@ -822,6 +996,7 @@ function iniciar(raiz) {
     terminarCapturaSiHay();
     el.config.hidden = true;
     el.modalPalabras.hidden = true;
+    el.modalApariencia.hidden = true;
     st.jugando = true;
     if (!st.iniciado) {
       st.iniciado = true;
@@ -967,7 +1142,8 @@ function iniciar(raiz) {
     }
     if (ev.repeat) return;
     if (ev.key === 'Escape') {
-      if (!el.modalPalabras.hidden) cerrarPalabras();
+      if (!el.modalApariencia.hidden) cerrarApariencia();
+      else if (!el.modalPalabras.hidden) cerrarPalabras();
       else reabrirConfig();
       return;
     }
