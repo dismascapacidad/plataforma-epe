@@ -12,8 +12,9 @@
  * en módulos puros con tests: tablero (compartido con Barrido), texto, voz,
  * seleccion, metricas.
  */
-import { medirBarrido, celdasBarrido } from '../_comun/tablero.js';
+import { ID_BORRAR, ID_LIMPIAR, celdasBarrido, medirBarrido } from '../_comun/tablero.js';
 import { ICONOS, crearApariencia, crearIcono } from '../_comun/apariencia.js';
+import { accionDeTeclaDirecta, esCampoDeTexto } from '../_comun/escritura-directa.js';
 import { aplicarCelda, textoParaHablar } from './texto.js';
 import { ordenarVoces, elegirVoz } from '../_comun/voz.js';
 import { crearSeleccion } from './seleccion.js';
@@ -312,12 +313,27 @@ function iniciar(raiz) {
     st.texto = r.texto;
     renderTexto();
     st.tramo?.seleccion(ahora(), celda);
-    const d = celdaEls.get(id);
-    if (d) {
-      d.classList.add('is-elegida');
-      setTimeout(() => d.classList.remove('is-elegida'), 220);
-    }
+    destellar(id);
     if (r.hablar) hablarTexto();
+  }
+
+  function destellar(id) {
+    const d = celdaEls.get(id);
+    if (!d) return;
+    d.classList.add('is-elegida');
+    setTimeout(() => d.classList.remove('is-elegida'), 220);
+  }
+
+  // Escritura directa con el teclado (Retroceso borra, Supr limpia): para quien
+  // acompaña. No cuenta como selección con cabeza (no entra en las medidas del
+  // resumen), solo se anota aparte.
+  function escribirDirecto(id) {
+    const celda = celdas.find((c) => c.id === id);
+    if (!celda) return;
+    st.texto = aplicarCelda(st.texto, celda).texto;
+    renderTexto();
+    st.tramo?.teclaDirecta();
+    destellar(id);
   }
 
   // Cámara sin ver la cara o en pausa: con pulsador cuenta como "sin puntero",
@@ -954,6 +970,14 @@ function iniciar(raiz) {
       ev.preventDefault();
       recentrar();
       return;
+    }
+    if (st.jugando) {
+      const directa = accionDeTeclaDirecta(ev);
+      if (directa && !esCampoDeTexto(ev.target)) {
+        ev.preventDefault();
+        escribirDirecto(directa === 'borrar' ? ID_BORRAR : ID_LIMPIAR);
+        return;
+      }
     }
     if (!st.jugando || config.seleccion !== 'pulsador') return;
     if (TECLAS_PULSADOR.includes(ev.key.toLowerCase())) {

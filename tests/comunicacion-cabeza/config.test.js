@@ -171,3 +171,19 @@ describe('apariencia (tamaño de letra, contraste e íconos)', () => {
     expect(JSON.stringify(cargarConfig(s))).not.toContain('SECRETO');
   });
 });
+
+describe('teclas de la escritura directa', () => {
+  it('Retroceso y Supr no se pueden asignar al recentrado', () => {
+    for (const t of ['Backspace', 'Delete', 'backspace']) {
+      const r = validarTeclaRecentrar(t);
+      expect(r.ok).toBe(false);
+      expect(r.motivo).toMatch(/Retroceso|Supr/);
+    }
+  });
+
+  it('una tecla guardada que ahora es reservada vuelve a la de fábrica', () => {
+    const s = falso();
+    s.setItem('epe-comunicacion-cabeza', JSON.stringify({ teclaRecentrar: 'backspace' }));
+    expect(cargarConfig(s).teclaRecentrar).toBe('c');
+  });
+});

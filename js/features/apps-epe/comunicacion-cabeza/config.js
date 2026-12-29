@@ -36,12 +36,15 @@ export const CONFIG_INICIAL = {
 /**
  * Teclas que ya tienen otro uso en la app y no se pueden asignar al
  * recentrado: las del pulsador (K y Espacio), Esc (reabre la configuración),
- * F9/F1 (atajos de Tracky) y las que solas no cuentan como tecla.
+ * Retroceso y Supr (escritura directa), F9/F1 (atajos de Tracky) y las que solas
+ * no cuentan como tecla.
  */
 const RESERVADAS = new Set([
   'k',
   ' ',
   'escape',
+  'backspace',
+  'delete',
   'f9',
   'f1',
   'shift',
@@ -66,6 +69,12 @@ export function validarTeclaRecentrar(tecla) {
   if (!t) return { ok: false, motivo: 'No se detectó ninguna tecla.' };
   if (t === 'k' || t === ' ') {
     return { ok: false, motivo: 'K y Espacio son del pulsador: elegí otra tecla.' };
+  }
+  if (t === 'backspace' || t === 'delete') {
+    return {
+      ok: false,
+      motivo: 'Retroceso borra y Supr limpia lo escrito: elegí otra tecla.',
+    };
   }
   if (RESERVADAS.has(t)) return { ok: false, motivo: 'Esa tecla ya tiene otro uso: elegí otra.' };
   return { ok: true, tecla: t };

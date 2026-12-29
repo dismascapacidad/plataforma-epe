@@ -24,6 +24,7 @@ export default [
       'js/features/apps-epe/_comun/ajuste-letra.js',
       'js/features/apps-epe/_comun/apariencia-config.js',
       'js/features/apps-epe/_comun/apariencia.js',
+      'js/features/apps-epe/_comun/escritura-directa.js',
       'js/features/apps-epe/_comun/pantalla-completa-ui.js',
       'js/features/apps-epe/barrido/objetivos.js',
       'js/features/apps-epe/barrido/main.js',

@@ -84,6 +84,24 @@ describe('veces dicho en voz alta en el resumen', () => {
   });
 });
 
+describe('escritura directa con el teclado en el resumen', () => {
+  it('se anota aparte y no cuenta como selección', () => {
+    const s = crearSesion({ modo: 'pulsador' }, 0);
+    s.seleccion(1000, { id: 'l-h', tipo: 'letra', valor: 'h' });
+    s.teclaDirecta();
+    s.teclaDirecta();
+    const r = s.resumen(5000);
+    expect(r.selecciones).toBe(1);
+    expect(r.directas).toBe(2);
+    expect(resumenTexto(r)).toContain('con el teclado (no cuenta como selección): 2');
+  });
+
+  it('sin uso del teclado no aparece la línea', () => {
+    const s = crearSesion({ modo: 'pulsador' }, 0);
+    expect(resumenTexto(s.resumen(1000))).not.toContain('con el teclado');
+  });
+});
+
 describe('zona de descanso en el resumen', () => {
   it('solo aparece en dwell', () => {
     const d = crearSesion({ modo: 'dwell', dwellMs: 1200, descansoTam: 'mediana' }, 0);

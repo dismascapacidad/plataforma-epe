@@ -20,6 +20,7 @@ import { ordenarVoces, elegirVoz } from '../_comun/voz.js';
 import { crearVoz } from '../_comun/voz-web.js';
 import { cargarConfig, guardarConfig, INTERVALO_MIN_MS, INTERVALO_MAX_MS } from './config.js';
 import { ICONOS, crearApariencia, crearIcono } from '../_comun/apariencia.js';
+import { accionDeTeclaDirecta, esCampoDeTexto } from '../_comun/escritura-directa.js';
 import { NOMBRES_PATRON, PATRONES, construirArbol } from './patrones.js';
 import { crearMotor } from './motor.js';
 import {
@@ -32,7 +33,6 @@ import {
 import {
   IDS_EVENTO,
   NOMBRES_EVENTO,
-  accionDeTeclaDirecta,
   asignarTecla,
   descripcionEvento,
   entradasParaDispositivo,
@@ -937,10 +937,6 @@ function iniciar(raiz) {
   // clic (o toque) sobre una casilla, Retroceso para borrar, Supr para limpiar.
   // Si la pantalla táctil es el pulsador, la capa de toque tapa el tablero y
   // manda el pulsador: son dos usos del mismo gesto.
-  function esCampoDeTexto(nodo) {
-    return !!nodo?.closest?.('input, textarea, select, [contenteditable="true"]');
-  }
-
   el.grilla.addEventListener('click', (ev) => {
     if (!st.jugando || st.bloqueado || toqueActivo()) return;
     const celda = ev.target instanceof Element ? ev.target.closest('[data-id]') : null;
