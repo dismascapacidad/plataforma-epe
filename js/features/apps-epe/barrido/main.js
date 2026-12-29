@@ -21,7 +21,14 @@ import { crearVoz } from '../_comun/voz-web.js';
 import { cargarConfig, guardarConfig, INTERVALO_MIN_MS, INTERVALO_MAX_MS } from './config.js';
 import { NOMBRES_PATRON, PATRONES, construirArbol } from './patrones.js';
 import { crearMotor } from './motor.js';
-import { ID_BORRAR, ID_LIMPIAR, celdasBarrido, medirBarrido } from '../_comun/tablero.js';
+import {
+  ID_BORRAR,
+  ID_BORRAR_FINAL,
+  ID_LIMPIAR,
+  celdasBarrido,
+  medirBarrido,
+  posicionesDeEscaneo,
+} from '../_comun/tablero.js';
 import {
   IDS_EVENTO,
   NOMBRES_EVENTO,
@@ -145,12 +152,14 @@ function iniciar(raiz) {
   // ── Tablero ─────────────────────────────────────────────────────────────
   // Íconos de las acciones (trazos SVG de 24x24). Se arman con createElementNS:
   // nada de innerHTML.
+  const TRAZOS_BORRAR = [
+    'M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z',
+    'M17.5 9.5l-5 5',
+    'M12.5 9.5l5 5',
+  ];
   const ICONOS = {
-    [ID_BORRAR]: [
-      'M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z',
-      'M17.5 9.5l-5 5',
-      'M12.5 9.5l5 5',
-    ],
+    [ID_BORRAR]: TRAZOS_BORRAR,
+    [ID_BORRAR_FINAL]: TRAZOS_BORRAR,
     [ID_LIMPIAR]: ['M3 6h18', 'M8 6V4h8v2', 'M6 6l1 14h10l1-14', 'M10 10v6', 'M14 10v6'],
   };
 
@@ -231,7 +240,7 @@ function iniciar(raiz) {
   function reconstruirMotor() {
     if (!st.posiciones.length) return;
     st.motor = crearMotor({
-      arbol: construirArbol(config.patron, st.posiciones),
+      arbol: construirArbol(config.patron, posicionesDeEscaneo(st.posiciones)),
       vueltas: config.vueltas,
     });
     resaltar();
