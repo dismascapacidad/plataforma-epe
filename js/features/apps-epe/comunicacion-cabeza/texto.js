@@ -13,6 +13,8 @@ const MAX_LARGO = 500;
 export function aplicarCelda(texto, celda) {
   const actual = String(texto || '');
   if (!celda) return { texto: actual, hablar: false };
+  // La barra de escritura: seleccionarla dice lo escrito.
+  if (celda.tipo === 'barra') return { texto: actual, hablar: actual.trim() !== '' };
   if (celda.tipo === 'letra') {
     if (actual.length >= MAX_LARGO) return { texto: actual, hablar: false };
     return { texto: actual + celda.valor, hablar: false };
@@ -28,8 +30,6 @@ export function aplicarCelda(texto, celda) {
       return { texto: actual.slice(0, -1), hablar: false };
     case ACCIONES.LIMPIAR:
       return { texto: '', hablar: false };
-    case ACCIONES.HABLAR:
-      return { texto: actual, hablar: actual.trim() !== '' };
     default:
       return { texto: actual, hablar: false };
   }

@@ -9,9 +9,10 @@
  * de uso queda un resumen medido para decidir si el equipo sirve.
  *
  * Este archivo solo une piezas (DOM, cámara, voz, storage). La lógica está
- * en módulos puros con tests: grilla, texto, voz, seleccion, metricas.
+ * en módulos puros con tests: tablero (compartido con Barrido), texto, voz,
+ * seleccion, metricas.
  */
-import { medirTablero, celdasTablero, plantillaTablero } from './grilla.js';
+import { medirBarrido, celdasBarrido } from '../_comun/tablero.js';
 import { aplicarCelda, textoParaHablar } from './texto.js';
 import { ordenarVoces, elegirVoz } from '../_comun/voz.js';
 import { crearSeleccion } from './seleccion.js';
@@ -77,7 +78,7 @@ function iniciar(raiz) {
     copiarResumen: q('[data-cc-copiar-resumen]'),
     trackyHost: q('[data-cc-tracky-host]'),
     chip: q('[data-cc-chip]'),
-    texto: q('[data-cc-texto]'),
+    texto: null, // el <span> de la barra de escritura; se crea con el tablero
     estadoVoz: q('[data-cc-estado-voz]'),
     grilla: q('[data-cc-grilla]'),
     btnDispositivo: q('[data-configurar-dispositivo]'),
@@ -94,7 +95,7 @@ function iniciar(raiz) {
   };
 
   const config = cargarConfig();
-  let celdas = celdasTablero(config.layout);
+  let celdas = celdasBarrido(config.layout);
   const celdaEls = new Map();
   const voz = crearVoz();
   const coma = (n, d = 1) => n.toFixed(d).replace('.', ',');
@@ -160,24 +161,34 @@ function iniciar(raiz) {
     descansoEl.setAttribute('aria-hidden', 'true');
     descansoEl.textContent = 'Descanso';
     el.grilla.appendChild(descansoEl);
-    const spans = plantillaTablero(config.layout)?.spans ?? {};
     celdas.forEach((c) => {
       const d = document.createElement('div');
       d.className = 'epe-cc-celda';
       d.dataset.celda = c.id;
       d.dataset.id = c.id;
       d.dataset.tipo = c.tipo;
-      if (spans[c.id] > 1) d.style.gridColumn = `span ${spans[c.id]}`;
-      const s = document.createElement('span');
-      s.textContent = c.etiqueta;
-      d.appendChild(s);
+      if (c.tipo === 'barra') {
+        // La barra de escritura: muestra lo escrito; seleccionarla lo dice en voz alta.
+        d.setAttribute('role', 'group');
+        d.setAttribute('aria-label', 'Barra de escritura. Al seleccionarla se escucha lo escrito.');
+        const t = document.createElement('span');
+        t.className = 'epe-cc-texto';
+        t.setAttribute('aria-live', 'polite');
+        d.appendChild(t);
+        el.texto = t;
+      } else {
+        const s = document.createElement('span');
+        s.textContent = c.etiqueta;
+        d.appendChild(s);
+      }
       el.grilla.appendChild(d);
       celdaEls.set(c.id, d);
     });
+    renderTexto();
   }
 
   function acomodarTablero() {
-    const info = medirTablero({
+    const info = medirBarrido({
       layout: config.layout,
       ancho: el.grilla.clientWidth,
       alto: el.grilla.clientHeight,
@@ -186,14 +197,11 @@ function iniciar(raiz) {
       descanso: descansoActivo(),
     });
     st.grillaInfo = info;
-    celdaEls.forEach((d, id) => {
-      const p = info.posiciones?.[id];
-      d.style.gridColumn = p
-        ? `${p.col} / span ${p.cols}`
-        : info.spans[id] > 1
-          ? `span ${info.spans[id]}`
-          : '';
-      d.style.gridRow = p ? String(p.fila) : '';
+    info.posiciones.forEach((p) => {
+      const d = celdaEls.get(p.id);
+      if (!d) return;
+      d.style.gridColumn = `${p.col} / span ${p.cols}`;
+      d.style.gridRow = String(p.fila);
     });
     if (descansoEl) {
       const h = info.hueco;
@@ -211,7 +219,10 @@ function iniciar(raiz) {
   }
 
   function renderTexto() {
-    el.texto.textContent = st.texto || '—';
+    if (!el.texto) return;
+    el.texto.textContent = st.texto;
+    // Si el texto no entra, queda a la vista el final (lo último que se escribió).
+    el.texto.scrollTop = el.texto.scrollHeight;
   }
 
   // ── Selección ─────────────────────────────────────────────────────────
@@ -662,7 +673,7 @@ function iniciar(raiz) {
   el.layout.addEventListener('change', () => {
     config.layout = el.layout.value;
     guardarConfig(config);
-    celdas = celdasTablero(config.layout);
+    celdas = celdasBarrido(config.layout);
     construirTablero();
     limpiarProgreso();
     nuevaSeleccion();

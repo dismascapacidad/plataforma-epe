@@ -52,7 +52,8 @@ export function crearSesion(config, inicio) {
     seleccion(t, celda) {
       s.selecciones.push({ t, id: celda.id, tipo: celda.tipo });
       if (celda.tipo === 'letra') s.caracteres += 1;
-      if (celda.valor === 'hablar') s.habladas += 1;
+      // Seleccionar la barra de escritura es pedirle a la app que diga lo escrito.
+      if (celda.tipo === 'barra') s.habladas += 1;
     },
     intentoSinEfecto(motivo) {
       if (motivo in s.intentosSinEfecto) s.intentosSinEfecto[motivo] += 1;
@@ -115,7 +116,8 @@ export function resumenTexto(r) {
   if (r.descansoTam) l.push(`Zona de descanso central: ${r.descansoTam}`);
   if (r.celdaMinPx) l.push(`Tamaño mínimo de celda configurado: ${r.celdaMinPx} px`);
   l.push(`Duración: ${r.duracionS} s`);
-  l.push(`Selecciones: ${r.selecciones} (${r.caracteres} letras, ${r.habladas} veces HABLAR)`);
+  const dichas = r.habladas === 1 ? '1 vez' : `${r.habladas} veces`;
+  l.push(`Selecciones: ${r.selecciones} (${r.caracteres} letras, ${dichas} dicho en voz alta)`);
   if (r.medianaEntreSeleccionesS !== null) {
     l.push(`Tiempo mediano entre selecciones: ${r.medianaEntreSeleccionesS} s`);
   }

@@ -22,7 +22,7 @@ describe('sesión', () => {
     const s = crearSesion({ modo: 'pulsador', celdaMin: 100 }, 0);
     s.seleccion(1000, { id: 'l-h', tipo: 'letra', valor: 'h' });
     s.seleccion(3000, { id: 'l-o', tipo: 'letra', valor: 'o' });
-    s.seleccion(4000, { id: 'a-hablar', tipo: 'accion', valor: 'hablar' });
+    s.seleccion(4000, { id: 'a-barra', tipo: 'barra', valor: 'barra' });
     s.intentoSinEfecto('fuera');
     s.intentoSinEfecto('sin-puntero');
     s.muestra(0, true);
@@ -71,6 +71,16 @@ describe('layout en el resumen', () => {
   it('se informa la disposición', () => {
     const s = crearSesion({ modo: 'pulsador', layout: 'qwerty' }, 0);
     expect(resumenTexto(s.resumen(1000))).toContain('Disposición del tablero: QWERTY');
+  });
+});
+
+describe('veces dicho en voz alta en el resumen', () => {
+  it('cuenta las veces que se eligió la barra y concuerda en singular', () => {
+    const s = crearSesion({ modo: 'pulsador' }, 0);
+    s.seleccion(1000, { id: 'a-barra', tipo: 'barra', valor: 'barra' });
+    expect(resumenTexto(s.resumen(2000))).toContain('1 vez dicho en voz alta');
+    s.seleccion(1500, { id: 'a-barra', tipo: 'barra', valor: 'barra' });
+    expect(resumenTexto(s.resumen(2000))).toContain('2 veces dicho en voz alta');
   });
 });
 

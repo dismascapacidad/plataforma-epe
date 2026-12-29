@@ -234,10 +234,9 @@
 
       <div class="epe-cc-body">
         <div class="epe-cc-juego">
-          <div class="epe-cc-panel-texto">
-            <p class="epe-cc-texto" data-cc-texto aria-live="polite"></p>
-            <p class="epe-cc-estado" data-cc-estado-voz></p>
-          </div>
+          <!-- Avisos de voz y de puntero: flotan sobre el tablero (sin ocupar lugar ni
+               mover las celdas) y no atrapan el puntero. -->
+          <p class="epe-cc-toast" data-cc-estado-voz role="status" aria-live="polite"></p>
           <div class="epe-cc-grilla" data-cc-grilla aria-label="Tablero de comunicación"></div>
         </div>
       </div>

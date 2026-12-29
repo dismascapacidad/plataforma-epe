@@ -235,6 +235,7 @@
 }
 
 .epe-cc-juego {
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -243,25 +244,26 @@
   gap: 10px;
 }
 
-.epe-cc-panel-texto {
-  flex: 0 0 auto;
-  background: var(--tile-bg);
-  border: 1px solid var(--tile-border);
-  border-radius: var(--radius-lg);
-  padding: 10px 20px;
-}
-
-.epe-cc-panel-texto p {
+/* Avisos de voz y de puntero: flotan abajo, sin mover el tablero. */
+.epe-cc-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 5;
+  transform: translateX(-50%);
+  max-width: 90%;
   margin: 0;
-}
-
-.epe-cc-texto {
-  font-size: clamp(20px, 3.4vw, 32px);
+  padding: 6px 14px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.04em;
   color: var(--text-strong);
-  min-height: 1.3em;
-  overflow-wrap: anywhere;
+  background: var(--shell-bg-2);
+  border: 1px solid var(--tile-border);
+  border-radius: 999px;
+  pointer-events: none;
+}
+.epe-cc-toast:empty {
+  display: none;
 }
 
 .epe-cc-grilla {
@@ -295,9 +297,26 @@
   letter-spacing: 0.03em;
 }
 
-.epe-cc-celda[data-id='a-hablar'] {
-  border-color: var(--teal-600);
-  color: var(--teal-700);
+/* Barra de escritura: lo escrito, alineado a la izquierda; si no entra, se ve el final. */
+.epe-cc-celda[data-tipo='barra'] {
+  justify-content: flex-start;
+  text-align: left;
+}
+.epe-cc-texto {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 100%;
+  padding: 0 clamp(10px, 1.6vw, 20px);
+  overflow: hidden;
+  font-size: clamp(20px, 3.4vw, 32px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  color: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-transform: none;
 }
 
 /* Bajo el puntero de cabeza: alto contraste, se nota de un vistazo. */
