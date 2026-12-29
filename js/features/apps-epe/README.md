@@ -5,7 +5,25 @@ Cada app o juego propio vive en su subcarpeta (`barrido/`, `hanoi/`, `nback/`,
 `ver-videos/`, `si-no/`, `dinero/`), con
 su página en `apps-epe/*.html` y sus estilos en `css/features/apps-epe/` o en
 los componentes compartidos. Lo común está en `_comun/` (`acceso.js`,
-`entrada.js`, `teclas.js`, voz).
+`entrada.js`, `teclas.js`, voz, pantalla completa y el tablero de escritura).
+
+## Tablero de escritura compartido
+
+Comunicación - Barrido y Comunicación con seguimiento de cabeza dibujan el
+mismo tablero y comparten sus opciones; lo único propio de cada una es cómo se
+elige una casilla (recorrido del barrido, o cabeza con pulsador o permanencia).
+
+| Módulo (`_comun/`) | Qué resuelve |
+| --- | --- |
+| `tablero.js` | Celdas, posiciones (QWERTY y ABC), barra de escritura arriba, segundo borrar junto a la barra espaciadora y zona de descanso. Puro. |
+| `apariencia-config.js` | Tamaño de la letra, modo contraste y rótulos de borrar y limpiar: valores y validación. Puro. |
+| `apariencia.js` | Modal de tamaño y contraste, ajuste de las letras (hasta 90 % del alto de la casilla) e íconos. |
+| `contraste.js`, `ajuste-letra.js` | Cálculo del fondo de máximo contraste y del tamaño de cada letra. Puros. |
+| `escritura-directa.js` | Retroceso borra y Supr limpia, en las dos apps. Puro. |
+
+Los estilos comunes están en `css/features/apps-epe/apariencia.css`. Las
+casillas del tablero llevan `data-tipo` (`letra`, `accion` o `barra`), que es lo
+que ese CSS necesita de cada app.
 
 ## Dispositivo dis+capacidad
 
