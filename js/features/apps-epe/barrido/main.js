@@ -1,6 +1,6 @@
 /**
  * main.js
- * App EpE — Barrido.
+ * App EpE — Comunicación - Barrido.
  *
  * Para qué sirve: que un profesional de rehabilitación practique con una
  * persona los distintos modos de barrido (el foco recorre las opciones del
@@ -755,7 +755,7 @@ function iniciar(raiz) {
     guardarYActualizar();
   });
   el.probarVoz.addEventListener('click', () => {
-    voz.hablar('Hola, esta es la voz de Barrido.', {
+    voz.hablar('Hola, esta es la voz de Comunicación Barrido.', {
       voz: vozActual(),
       velocidad: config.velocidadVoz,
       alFallar: (m) => {
@@ -845,7 +845,7 @@ function iniciar(raiz) {
     if (!dispositivoWidget()) return;
     dispositivoWidget()
       .abrir(entradasParaDispositivo(config.teclas, activos()), {
-        titulo: 'Configurar dispositivo — Barrido',
+        titulo: 'Configurar dispositivo — Comunicación - Barrido',
         // Un mismo botón puede dar dos eventos (toque y pulsación larga) si el firmware lo soporta.
         combinar: true,
       })

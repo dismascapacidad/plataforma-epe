@@ -16,7 +16,7 @@ cómo declararlo en una app nueva o en un recurso de terceros:
 
 | App | Widget | Un botón, dos eventos |
 |---|---|---|
-| Barrido | sí | sí |
+| Comunicación - Barrido | sí | sí |
 | Torre de Hanói | sí | sí |
 | N-back | sí | sí |
 | Stroop | sí | sí (avisa en el resumen) |
