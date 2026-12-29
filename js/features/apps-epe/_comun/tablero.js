@@ -21,6 +21,12 @@
  * antes a lo que más usa. `posicionesDeEscaneo` traduce las posiciones
  * dibujadas a ese orden, y es lo que reciben los patrones (patrones.js).
  *
+ * Zona de descanso (`descanso`, opcional): un hueco que no es una celda, donde
+ * el puntero puede quedarse sin elegir nada (modo dwell con la cabeza). En
+ * ABC es un bloque centrado entre las teclas, con al menos una celda
+ * alrededor; en QWERTY es una franja entre la 2.ª y la 3.ª fila de letras. La
+ * fila de arriba (barra, borrar, limpiar) nunca se invade.
+ *
  * Cada celda trae su posición explícita (fila, columna y cuántas columnas
  * ocupa), que sirve para dibujar la grilla CSS y para que los patrones
  * horizontal y vertical agrupen por fila o columna.
@@ -48,6 +54,12 @@ const FILAS_QWERTY = [
   { desde: 20, hasta: 27, desfase: 1 },
 ];
 
+/** Tamaños de la zona de descanso. En ABC es un bloque de cols x filas celdas. */
+export const TAMANOS_DESCANSO = ['chica', 'mediana'];
+const HUECO = { chica: { cols: 1, filas: 1 }, mediana: { cols: 2, filas: 2 } };
+/** En QWERTY la zona es una franja de una fila y este ancho (columnas). */
+const HUECO_QWERTY_COLS = { chica: 2, mediana: 4 };
+
 /** Mínimo de columnas del ABC: barra (al menos 1) + borrar + limpiar. */
 const COLS_ABC_MIN = 4;
 
@@ -55,6 +67,8 @@ const COLS_ABC_MIN = 4;
  * @typedef {{id:string, tipo:string, valor?:string, etiqueta:string}} Celda
  * @typedef {{id:string, fila:number, col:number, cols:number}} Posicion
  *   1-based, como las líneas de la grilla CSS. `col` es donde EMPIEZA la celda.
+ * @typedef {{col:number, fila:number, cols:number, filas:number}} Hueco
+ *   Zona de descanso, en las mismas líneas de la grilla CSS.
  */
 
 /**
@@ -105,13 +119,24 @@ function filaSuperior(cols) {
 
 /**
  * Tamaño de la grilla y posición de cada celda en `ancho` x `alto` px.
- * QWERTY tiene forma fija (10 columnas, 5 filas). ABC busca las columnas que
- * dan la celda más grande, con la fila superior incluida.
- * @param {{layout?:string, ancho:number, alto:number, celdaMin?:number, gap?:number}} p
+ * QWERTY tiene forma fija (10 columnas, 5 filas; 6 con zona de descanso). ABC
+ * busca las columnas que dan la celda más grande, con la fila superior incluida.
+ * `descanso` ('chica' | 'mediana' | null) deja la zona de descanso; cualquier
+ * otro valor se ignora.
+ * @param {{layout?:string, ancho:number, alto:number, celdaMin?:number, gap?:number,
+ *   descanso?:string|null}} p
  * @returns {{cols:number, filas:number, celdaAncho:number, celdaAlto:number,
- *   cumpleMinimo:boolean, posiciones:Posicion[]}}
+ *   cumpleMinimo:boolean, posiciones:Posicion[], hueco:Hueco|null}}
  */
-export function medirBarrido({ layout = 'abc', ancho, alto, celdaMin = 60, gap = 8 }) {
+export function medirBarrido({
+  layout = 'abc',
+  ancho,
+  alto,
+  celdaMin = 60,
+  gap = 8,
+  descanso = null,
+}) {
+  const tam = descanso && descanso in HUECO ? /** @type {'chica'|'mediana'} */ (descanso) : null;
   const celdas = celdasBarrido(layout);
   // Todo lo que va en la grilla de teclas: letras, espacio y el segundo borrar
   // (una casilla como las demás). Quedan afuera barra, borrar y limpiar.
@@ -126,15 +151,20 @@ export function medirBarrido({ layout = 'abc', ancho, alto, celdaMin = 60, gap =
     const letras = teclas.slice(0, -2);
     /** @type {Posicion[]} */
     const posiciones = filaSuperior(cols);
+    // Con zona de descanso, la franja ocupa una fila entera entre la 2.ª y la
+    // 3.ª de letras, y lo que sigue baja una fila.
+    const filaDescanso = tam ? 2 + 2 : 0;
+    const bajada = (fila) => (tam && fila >= filaDescanso ? 1 : 0);
     FILAS_QWERTY.forEach((f, i) => {
       letras.slice(f.desde, f.hasta).forEach((c, k) => {
-        posiciones.push({ id: c.id, fila: 2 + i, col: 1 + f.desfase + k, cols: 1 });
+        const fila = 2 + i + bajada(2 + i);
+        posiciones.push({ id: c.id, fila, col: 1 + f.desfase + k, cols: 1 });
       });
     });
     // La barra espaciadora queda debajo, del ancho de la última fila de letras.
     const ultima = FILAS_QWERTY[FILAS_QWERTY.length - 1];
     const anchoPie = { col: 1 + ultima.desfase, cols: ultima.hasta - ultima.desde };
-    const filaPie = 2 + FILAS_QWERTY.length;
+    const filaPie = 2 + FILAS_QWERTY.length + (tam ? 1 : 0);
     posiciones.push({ id: ID_ESPACIO, fila: filaPie, ...anchoPie });
     // El segundo borrar, al lado de la barra espaciadora y del tamaño de una letra.
     posiciones.push({
@@ -146,6 +176,16 @@ export function medirBarrido({ layout = 'abc', ancho, alto, celdaMin = 60, gap =
     const filas = filaPie;
     const { celdaAncho, celdaAlto } = medida(cols, filas);
     const valido = celdaAncho > 0 && celdaAlto > 0;
+    const anchoHueco = tam ? HUECO_QWERTY_COLS[tam] : 0;
+    /** @type {Hueco|null} */
+    const hueco = tam
+      ? {
+          col: Math.floor((cols - anchoHueco) / 2) + 1,
+          fila: filaDescanso,
+          cols: anchoHueco,
+          filas: 1,
+        }
+      : null;
     return {
       cols,
       filas,
@@ -153,34 +193,77 @@ export function medirBarrido({ layout = 'abc', ancho, alto, celdaMin = 60, gap =
       celdaAlto: valido ? celdaAlto : 0,
       cumpleMinimo: valido && Math.min(celdaAncho, celdaAlto) >= celdaMin,
       posiciones,
+      hueco,
     };
   }
 
   // ABC: la mejor cantidad de columnas para las teclas, más la fila de arriba.
+  // Con zona de descanso, el hueco (hc x hr) se descuenta de la zona de teclas
+  // y debe quedar rodeado: al menos una celda por cada lado.
+  const hc = tam ? HUECO[tam].cols : 0;
+  const hr = tam ? HUECO[tam].filas : 0;
   let mejor = null;
   if (ancho > 0 && alto > 0) {
-    for (let cols = COLS_ABC_MIN; cols <= teclas.length; cols += 1) {
-      const filasTeclas = Math.ceil(teclas.length / cols);
+    for (
+      let cols = Math.max(COLS_ABC_MIN, tam ? hc + 2 : 0);
+      cols <= teclas.length + hc;
+      cols += 1
+    ) {
+      const filasTeclas = tam
+        ? Math.max(hr + 2, Math.ceil((teclas.length + hc * hr) / cols))
+        : Math.ceil(teclas.length / cols);
+      const vacias = cols * filasTeclas - hc * hr - teclas.length;
+      if (vacias < 0) continue;
       const filas = filasTeclas + 1;
       const { celdaAncho, celdaAlto } = medida(cols, filas);
       if (celdaAncho <= 0 || celdaAlto <= 0) continue;
       const lado = Math.min(celdaAncho, celdaAlto);
       // Desempate: menos huecos en la última fila y forma más cercana a la cuadrada.
-      const vacias = cols * filasTeclas - teclas.length;
       const puntaje = lado - vacias * 0.001 - Math.abs(celdaAncho - celdaAlto) * 0.0001;
       if (!mejor || puntaje > mejor.puntaje) {
-        mejor = { cols, filas, celdaAncho, celdaAlto, lado, puntaje };
+        mejor = { cols, filas, filasTeclas, celdaAncho, celdaAlto, lado, puntaje };
       }
     }
   }
-  const cols = mejor ? mejor.cols : COLS_ABC_MIN;
-  const filasTeclas = Math.ceil(teclas.length / cols);
-  const filas = mejor ? mejor.filas : filasTeclas + 1;
+  const cols = mejor ? mejor.cols : Math.max(COLS_ABC_MIN, tam ? hc + 2 : 0);
+  const filasTeclas = mejor
+    ? mejor.filasTeclas
+    : tam
+      ? Math.max(hr + 2, Math.ceil((teclas.length + hc * hr) / cols))
+      : Math.ceil(teclas.length / cols);
+  const filas = filasTeclas + 1;
+  // El hueco va centrado en la zona de teclas (la fila 1 es la de arriba).
+  /** @type {Hueco|null} */
+  const hueco = tam
+    ? {
+        col: Math.floor((cols - hc) / 2) + 1,
+        fila: 1 + Math.floor((filasTeclas - hr) / 2) + 1,
+        cols: hc,
+        filas: hr,
+      }
+    : null;
   /** @type {Posicion[]} */
   const posiciones = filaSuperior(cols);
-  teclas.forEach((c, i) => {
-    posiciones.push({ id: c.id, fila: 2 + Math.floor(i / cols), col: 1 + (i % cols), cols: 1 });
-  });
+  let col = 1;
+  let fila = 2;
+  const tapa = (c, f) =>
+    !!hueco &&
+    f >= hueco.fila &&
+    f < hueco.fila + hueco.filas &&
+    c >= hueco.col &&
+    c < hueco.col + hueco.cols;
+  for (const c of teclas) {
+    for (;;) {
+      if (col > cols) {
+        col = 1;
+        fila += 1;
+      }
+      if (!tapa(col, fila)) break;
+      col += 1;
+    }
+    posiciones.push({ id: c.id, fila, col, cols: 1 });
+    col += 1;
+  }
   return {
     cols,
     filas,
@@ -188,5 +271,6 @@ export function medirBarrido({ layout = 'abc', ancho, alto, celdaMin = 60, gap =
     celdaAlto: mejor ? mejor.celdaAlto : 0,
     cumpleMinimo: !!mejor && mejor.lado >= celdaMin,
     posiciones,
+    hueco,
   };
 }
